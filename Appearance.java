@@ -4,7 +4,9 @@ import android.content.res.Configuration;
 import android.view.*;
 import android.widget.*;
 import com.hihonor.uikit.transparency.api.HnGlassEffect;
+import com.hihonor.uikit.transparency.api.HnSceneType;
 import com.hihonor.uikit.transparency.api.HnVisualEffectLayout;
+import com.hihonor.uikit.transparency.api.HnWidgetSize;
 final class Appearance {
  static boolean dark(Context c){
   int mode=Guard.prefs(c).getInt("appearance",0);
@@ -21,6 +23,8 @@ final class Appearance {
    HnGlassEffect glass=new HnGlassEffect();
    glass.setFollowSystemSettings(true);
    glass.setAdaptToBackground(true);
+   glass.setWidgetSize(HnWidgetSize.SMALL);
+   glass.setSceneType(HnSceneType.GENERAL);
    host.setVisualEffect(glass);
    host.setRadius(a.dp(31));
    host.addView(nav,-1,-1);((Motion.Rail)nav.getBackground()).nativeGlass=true;return host;

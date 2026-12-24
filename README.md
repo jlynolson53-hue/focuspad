@@ -60,8 +60,11 @@ Actions 使用 Android SDK platform 33、build-tools 34.0.0 和 ecj 3.38.0。
 
 - `deps/hnvisualeffect-11.0.0.134.aar`：Translucent Component Kit 11.0.0.134（官方 SDK 下载链接），SHA-256 `60fda147e308baa57168845d2e6d2ca03c77defc16ab7e73466bec2d42f4d8fc`
 - `deps/androidx-dynamicanimation-1.0.0.aar`：SDK 内部 `HnScalingEffect` 引用的 AndroidX DynamicAnimation 1.0.0，SHA-256 `ce005162c229bf308d2d5b12fb6cad0874069cbbeaccee63a8193bd08d40de04`
+- `deps/androidx-collection-1.1.0.jar`：DynamicAnimation `AnimationHandler` 的依赖（点击动效需要），SHA-256 `632a0e5407461de774409352940e292a291037724207a787820c77daf7d33b72`
 
 构建时 `prepare.py` 解包所有 `deps/*.aar`，把其中的 `res` 合并进 `out/res`（同名文件追加 `_aar` 后缀），并把各 AAR 的 `classes.jar` 加入 ECJ 编译 classpath 与 D8 输入；`build.sh` 和 GitHub Actions 共用这一步。
+
+更详细的集成记录、依赖清单和已知问题见 [docs/honor-translucent-sdk.md](docs/honor-translucent-sdk.md)。
 
 ## 界面预览
 preview/Render.java 使用 Robolectric 4.18.1、JUnit 4.13.2、Android 17 SDK 37 和 Native Graphics。放到测试源码目录，启用 Android resources 后运行。使用测试用的空应用列表和模拟服务状态，分别渲染单次、跨午夜、倒计时、竖屏和窄屏布局。截图上下为预留的系统栏空间。测试不启动真实 VPN 和无障碍服务。

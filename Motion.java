@@ -33,12 +33,11 @@ final class Motion {
   }
   public void draw(Canvas c){
    float w=getBounds().width(),h=getBounds().height(),r=h*.5f;
-   paint.setColor(nativeGlass?(night?0x60203142:0x50ffffff):night?0xf01c2939:0xdfffffff);c.drawRoundRect(0,0,w,h,r,r,paint);
+   if(!nativeGlass){paint.setColor(night?0xf01c2939:0xdfffffff);c.drawRoundRect(0,0,w,h,r,r,paint);}
    float slot=(w-2*pad)/3,x=pad+pos*slot;
    float stretch=(float)Math.abs(Math.sin(pos*Math.PI))*pad;
    paint.setColor(night?0xe1365069:0xd2c9e6fc);c.drawRoundRect(x-stretch,pad*.7f,x+slot+stretch,h-pad*.7f,r,r,paint);
-   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,pad/7f));paint.setColor(night?0x38ffffff:0xeaffffff);
-   c.drawRoundRect(1,1,w-1,h-1,r,r,paint);paint.setStyle(Paint.Style.FILL);
+   if(!nativeGlass){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,pad/7f));paint.setColor(night?0x38ffffff:0xeaffffff);c.drawRoundRect(1,1,w-1,h-1,r,r,paint);paint.setStyle(Paint.Style.FILL);}
   }
   public void setAlpha(int a){} public void setColorFilter(ColorFilter f){} public int getOpacity(){return PixelFormat.TRANSLUCENT;}
  }
