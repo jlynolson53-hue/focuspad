@@ -45,5 +45,14 @@ Android 9 及以上。安装后手动开启留白专注无障碍服务。第一�
 ## 源码
 将 AndroidManifest.xml、res 和根目录下全部 Java 类放入 Android 工程的 src/main 及 java/local/focuspad 目录，namespace 和 applicationId 均为 local.focuspad。compileSdk 35，targetSdk 33，minSdk 28。将 deps 里的 Shizuku 13.1.5 运行库加入 classpath，许可证见 deps/LICENSE.txt。build.sh 为本次构建环境记录，需自行准备工具和签名密钥。PlanTest.txt 改名为 PlanTest.java 与 Plan.java 一同编译运行。
 
+## 构建（GitHub Actions）
+
+`.github/workflows/build.yml` 在 push 到 main 或手动触发时构建并签名 APK，产物 `FocusPad.apk` 上传为 artifact。需要在仓库 Settings → Secrets and variables → Actions 配置以下 secret：
+
+- `SIGNING_KEYSTORE_BASE64`：签名密钥库 `local.p12` 的 base64
+- `SIGNING_KEYSTORE_PASS`：密钥库密码（`pass` 文件中的一行）
+
+Actions 使用 Android SDK platform 33、build-tools 34.0.0 和 ecj 3.38.0。
+
 ## 界面预览
 preview/Render.java 使用 Robolectric 4.18.1、JUnit 4.13.2、Android 17 SDK 37 和 Native Graphics。放到测试源码目录，启用 Android resources 后运行。使用测试用的空应用列表和模拟服务状态，分别渲染单次、跨午夜、倒计时、竖屏和窄屏布局。截图上下为预留的系统栏空间。测试不启动真实 VPN 和无障碍服务。
