@@ -17,9 +17,17 @@ final class Appearance {
    d.dismiss();a.p.edit().putInt("appearance",i).apply();a.recreate();
   }).setNegativeButton("取消",null).show();
  }
+ static Context forGlass(Context c){
+  boolean dark=dark(c);
+  int mode=c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK;
+  if((mode==Configuration.UI_MODE_NIGHT_YES)==dark)return c;
+  Configuration cfg=new Configuration(c.getResources().getConfiguration());
+  cfg.uiMode=(cfg.uiMode&~Configuration.UI_MODE_NIGHT_MASK)|(dark?Configuration.UI_MODE_NIGHT_YES:Configuration.UI_MODE_NIGHT_NO);
+  return c.createConfigurationContext(cfg);
+ }
  static HnVisualEffectLayout material(Context c,int radius){
   try{
-   HnVisualEffectLayout host=new HnVisualEffectLayout(c);
+   HnVisualEffectLayout host=new HnVisualEffectLayout(forGlass(c));
    HnGlassEffect glass=new HnGlassEffect();
    glass.setFollowSystemSettings(true);glass.setAdaptToBackground(true);
    glass.setWidgetSize(HnWidgetSize.SMALL);glass.setSceneType(HnSceneType.GENERAL);

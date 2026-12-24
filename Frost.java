@@ -25,12 +25,13 @@ final class Frost extends AlertDialog.Builder {
    ViewGroup p=w.findViewById(android.R.id.content);
    if(p instanceof FrameLayout&&p.getChildCount()==1){
     try{
-     com.hihonor.uikit.transparency.api.HnVisualEffectLayout host=new com.hihonor.uikit.transparency.api.HnVisualEffectLayout(v.getContext());
+     com.hihonor.uikit.transparency.api.HnVisualEffectLayout host=new com.hihonor.uikit.transparency.api.HnVisualEffectLayout(Appearance.forGlass(v.getContext()));
      com.hihonor.uikit.transparency.api.HnGlassEffect effect=new com.hihonor.uikit.transparency.api.HnGlassEffect();
      effect.setFollowSystemSettings(false);
      effect.setMaterialType(com.hihonor.uikit.transparency.api.HnMaterialType.LIQUID_GLASS);
      effect.setWidgetSize(com.hihonor.uikit.transparency.api.HnWidgetSize.BIG);
-     effect.setAdaptToBackground(true);effect.setInteractive(false);
+     effect.setSceneType(com.hihonor.uikit.transparency.api.HnSceneType.IMMERSIVE);
+     effect.setAdaptToBackground(true);effect.setInteractive(true);
      host.setVisualEffect(effect);host.setRadius(dp(v,30));glass=host;panel=p;
     }catch(RuntimeException|LinkageError ex){android.util.Log.w("FocusPad","Dialog glass unavailable",ex);}
    }
@@ -40,7 +41,6 @@ final class Frost extends AlertDialog.Builder {
    panel.removeView(body);glass.addView(body,new FrameLayout.LayoutParams(-1,-2));panel.addView(glass,lp);
    w.setBackgroundDrawable(new ColorDrawable(0));
    body.setBackground(null);
-   if(Build.VERSION.SDK_INT>=31)w.setBackgroundBlurRadius(dp(v,30));
    return;
   }
   w.setBackgroundDrawable(shape(v,30,night(v)?0xff233449:0xfff9fcff,night(v)?0xff101923:0xffe4eef8));
