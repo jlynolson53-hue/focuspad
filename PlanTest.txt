@@ -1,0 +1,14 @@
+package local.focuspad;
+public class PlanTest {
+ public static void main(String[] args){
+  int tests=0;
+  for(int a:new int[]{0,555,1320,1439})for(int b:new int[]{0,420,1020,1439})for(int n=0;n<1440;n++){
+   int len=(b-a+1440)%1440,elapsed=(n-a+1440)%1440;
+   if(Plan.contains(n,a,b)!=(elapsed<len))throw new AssertionError();
+   if(elapsed<len&&Plan.remaining(n,b)!=len-elapsed)throw new AssertionError();
+   tests++;
+  }
+  if(Plan.block(true,true,true,true,true,false)||Plan.block(false,false,false,false,true,true)||!Plan.block(false,true,true,false,false,true)||!Plan.block(false,false,false,true,true,true)||!Plan.block(false,false,false,false,true,false))throw new AssertionError();
+  System.out.println(tests+" schedule cases and 5 policy cases OK");
+ }
+}
