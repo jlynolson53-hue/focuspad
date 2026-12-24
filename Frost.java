@@ -6,7 +6,7 @@ import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
 import android.os.Build;
-import java.util.function.Consumer;
+
 
 final class Frost extends AlertDialog.Builder {
  static final int BLUE=0xff155eb0, INK=0xff172e44;
@@ -17,20 +17,27 @@ final class Frost extends AlertDialog.Builder {
   GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});
   g.setCornerRadius(dp(v,r));g.setStroke(dp(v,1),night(v)?0x35ffffff:0xbfffffff);return g;
  }
- static void surface(Window w,boolean blur){
+ static void surface(Window w){
   View v=w.getDecorView();
-  w.setBackgroundDrawable(shape(v,30,night(v)?(blur?0xdf233449:0xff202e40):blur?0xf5ffffff:0xfff9fcff,night(v)?(blur?0xe3121c29:0xff101923):blur?0xedf1f6fb:0xffe4eef8));
-  w.setDimAmount(blur?.19f:.29f);
-  if(Build.VERSION.SDK_INT>=31)w.setBackgroundBlurRadius(blur?dp(v,32):0);
- }
- static void watch(Window w){
-  WindowManager wm=w.getWindowManager();View v=w.getDecorView();
-  Consumer<Boolean> callback=on->{if(v.isAttachedToWindow())surface(w,on);};
-  v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-   public void onViewAttachedToWindow(View x){wm.addCrossWindowBlurEnabledListener(callback);}
-   public void onViewDetachedFromWindow(View x){wm.removeCrossWindowBlurEnabledListener(callback);}
-  });
-  if(v.isAttachedToWindow())wm.addCrossWindowBlurEnabledListener(callback);
+  w.setDimAmount(night(v)?.32f:.21f);
+  w.setBackgroundDrawable(shape(v,30,night(v)?0xff233449:0xfff9fcff,night(v)?0xff101923:0xffe4eef8));
+  if(!android.os.Build.MANUFACTURER.equalsIgnoreCase("HONOR"))return;
+  ViewGroup panel=w.findViewById(android.R.id.content);
+  if(!(panel instanceof FrameLayout)||panel.getChildCount()!=1)return;
+  FrameLayout glass;
+  try{
+   com.hihonor.uikit.transparency.api.HnVisualEffectLayout host=new com.hihonor.uikit.transparency.api.HnVisualEffectLayout(v.getContext());
+   com.hihonor.uikit.transparency.api.HnGlassEffect effect=new com.hihonor.uikit.transparency.api.HnGlassEffect();
+   effect.setFollowSystemSettings(false);
+   effect.setMaterialType(com.hihonor.uikit.transparency.api.HnMaterialType.LIQUID_GLASS);
+   effect.setWidgetSize(com.hihonor.uikit.transparency.api.HnWidgetSize.BIG);
+   effect.setAdaptToBackground(true);effect.setInteractive(false);
+   host.setVisualEffect(effect);host.setRadius(dp(v,30));glass=host;
+  }catch(RuntimeException|LinkageError ex){android.util.Log.w("FocusPad","Dialog glass unavailable",ex);return;}
+  View body=panel.getChildAt(0);ViewGroup.LayoutParams lp=body.getLayoutParams();
+  panel.removeView(body);glass.addView(body,new FrameLayout.LayoutParams(-1,-2));panel.addView(glass,lp);
+  w.setBackgroundDrawable(new ColorDrawable(0));
+  body.setBackground(shape(v,30,night(v)?0xa8112135:0xbaffffff,night(v)?0x98101e30:0x9debf4ff));
  }
  static StateListDrawable mark(View v,boolean radio){
   StateListDrawable s=new StateListDrawable();
@@ -62,7 +69,7 @@ final class Frost extends AlertDialog.Builder {
  static void row(ListView l,View v){if(v instanceof TextView){TextView t=(TextView)v;if(t.getTag()==Frost.class)return;t.setTextColor(night(t)?0xffeff6ff:INK);t.setTextSize(16);t.setMinHeight(dp(t,52));if(t instanceof CheckedTextView){CheckedTextView c=(CheckedTextView)t;if(l.getChoiceMode()!=0){c.setCheckMarkTintList(null);c.setCheckMarkDrawable(mark(c,l.getChoiceMode()==1));c.setTag(Frost.class);}}}}
  @Override public AlertDialog show(){
   AlertDialog dialog=create();Window w=dialog.getWindow();w.setWindowAnimations(0);dialog.show();
-  View v=w.getDecorView();surface(w,false);if(Build.VERSION.SDK_INT>=31)watch(w);
+  View v=w.getDecorView();surface(w);
   int width=v.getResources().getDisplayMetrics().widthPixels;
   if(Build.VERSION.SDK_INT>=30)width=w.getWindowManager().getCurrentWindowMetrics().getBounds().width();
   w.setLayout(Math.min(dp(v,484),width-dp(v,28)),-2);w.setElevation(dp(v,14));
