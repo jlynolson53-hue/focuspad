@@ -45,7 +45,7 @@ AAR 的清单只有 `package`，没有组件/权限，无需合并清单。`prep
    - 已做：子 View 透明、改为 `SMALL + GENERAL` 参数。
    - 现状：效果仍偏淡，待继续排查（可尝试显式 `setMaterialType(HnMaterialType.LIQUID_GLASS)`、调整 `setTransparencyLevel`、或改用 `HnGradientBlurEffect` 等）。
 4. **版本号**
-   - 1.9.3：versionCode 19（versionName 1.9.3；含弹窗玻璃层、弹簧动效、编辑弹窗/按钮样式调整与时长选择局部刷新）；此前 1.9.2 SDK 集成版为 versionCode 16。旧包（versionCode ≤ 12，或 CI 里仍是 1.8.1 的 artifact）在已装 16 的平板上安装会提示“此应用已存在较高版本”。
+   - 1.9.3：versionCode 20（versionName 1.9.3；含弹窗玻璃层、弹簧动效、编辑弹窗/按钮样式调整与时长选择局部刷新）；此前 1.9.2 SDK 集成版为 versionCode 16。旧包（versionCode ≤ 12，或 CI 里仍是 1.8.1 的 artifact）在已装 16 的平板上安装会提示“此应用已存在较高版本”。
 
 ## 验证
 

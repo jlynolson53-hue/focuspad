@@ -70,7 +70,7 @@ public class Main extends Activity {
  }
  void toggle(LinearLayout l,String key,String name,boolean def){
   Switch sw=new Switch(this);sw.setText(name);GradientDrawable track=Frost.shape(sw,18,-1,-1),thumb=Frost.shape(sw,14,-1,-1);track.setSize(dp(50),dp(30));thumb.setSize(dp(26),dp(26));sw.setTrackDrawable(track);sw.setThumbDrawable(thumb);sw.setSwitchMinWidth(dp(52));sw.setTextColor(link);sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0x9964d5c1:0x8812635d,darkPanel?0x60ffffff:0x40102122}));sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0xffa1e9da:green,0xfff1f5f5}));sw.setTextSize(16);sw.setMinHeight(dp(48));sw.setChecked(p.getBoolean(key,def));l.addView(sw);
-  sw.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean(key,on).apply();draw();});
+  sw.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean(key,on).apply();if(Managed.SOLO.equals(key))draw();else update();});
  }
  String time(int n){return String.format(Locale.ROOT,"%02d:%02d",n/60,n%60);}
  int minutes=25;
@@ -181,6 +181,32 @@ public class Main extends Activity {
  public void onBackPressed(){
   if(!Managed.solo(p))super.onBackPressed();
  }
+ ScrollView focusScroll;
+ LinearLayout focusRoot;
+ Lake focusSky;
+ SkyBlend skyBlend;
+ class SkyBlend extends Drawable {
+  final Lake day=new Lake(),nightScene=new Lake();
+  float mix;
+  android.animation.ValueAnimator anim;
+  SkyBlend(boolean dark){day.night=false;nightScene.night=true;mix=dark?1:0;}
+  void change(boolean dark){
+   if(anim!=null)anim.cancel();
+   float target=dark?1f:0f;
+   if(!Motion.enabled()||mix==target){mix=target;invalidateSelf();return;}
+   anim=android.animation.ValueAnimator.ofFloat(mix,target);
+   anim.setDuration(Math.max(80,Math.round(240*Math.abs(target-mix))));
+   anim.addUpdateListener(v->{mix=(float)v.getAnimatedValue();invalidateSelf();});anim.start();
+  }
+  public void draw(Canvas c){
+   Rect b=getBounds();day.setBounds(b);nightScene.setBounds(b);
+   if(mix<1)day.draw(c);
+   if(mix>=1)nightScene.draw(c);
+   else if(mix>0){int save=c.saveLayerAlpha(b.left,b.top,b.right,b.bottom,Math.round(255*mix));nightScene.draw(c);c.restoreToCount(save);}
+  }
+  public void setAlpha(int a){} public void setColorFilter(ColorFilter f){} public int getOpacity(){return PixelFormat.OPAQUE;}
+ }
+ boolean focusSolo;
  void draw(){
   boolean solo=Managed.solo(p);
   if(solo)tab=1;
@@ -200,9 +226,22 @@ public class Main extends Activity {
   link=dim?0xffedf6fa:ink;
   subtleFill=dim?0x1cffffff:0x62ffffff;
   int foreground=dim?0xfff6f3e3:ink;
-  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(dim?0xff102938:0xff2b6967);
-  LinearLayout root=new LinearLayout(this);root.setOrientation(wide?0:1);scroll.setPadding(0,0,0,dp(solo?0:82));scroll.setClipToPadding(true);scroll.addView(root);if(solo)setContentView(scroll);else desk.attach(scroll);
-  Lake sky=new Lake();root.setBackground(sky);backdrop=new Glass.Surface(root,sky,dim);
+  boolean keep=focusScroll!=null&&focusScroll.getParent()!=null&&focusSolo==solo;
+  if(!keep){
+   focusSolo=solo;focusScroll=new ScrollView(this);focusScroll.setFillViewport(true);
+   focusRoot=new LinearLayout(this);focusRoot.setOrientation(wide?0:1);
+   focusScroll.setPadding(0,0,0,dp(solo?0:82));focusScroll.setClipToPadding(true);
+   focusScroll.addView(focusRoot);focusSky=null;
+   if(solo)setContentView(focusScroll);else desk.attach(focusScroll);
+  }
+  LinearLayout root=focusRoot;
+  if(keep)root.removeAllViews();
+  if(focusSky==null||focusSky.night!=dim){
+   if(focusSky==null){skyBlend=new SkyBlend(dim);root.setBackground(skyBlend);}
+   else skyBlend.change(dim);
+   focusSky=new Lake();backdrop=new Glass.Surface(root,focusSky,dim);
+   focusScroll.setBackgroundColor(dim?0xff102938:0xff2b6967);
+  }
   LinearLayout scene=new LinearLayout(this);scene.setOrientation(1);scene.setGravity(1);
   root.addView(scene,new LinearLayout.LayoutParams(wide?0:-1,wide?-1:dp(compact?252:422),wide?1:0));
   gap(scene,wide?72:compact?8:34);
@@ -237,7 +276,7 @@ public class Main extends Activity {
     name.setGravity(17);
     View line=new View(this);line.setBackgroundColor(selected?accent:Color.TRANSPARENT);tab.addView(line,dp(32),dp(3));
     tabs.addView(tab,dp(112),dp(56));tabs.addView(new View(this),dp(20),1);
-    name.setOnClickListener(v->{repeat=each;p.edit().putBoolean("lastRepeat",repeat).apply();draw();});
+    name.setOnClickListener(v->{if(repeat==each)return;repeat=each;p.edit().putBoolean("lastRepeat",repeat).apply();draw();});
     bounce(name);
    }
    gap(body,20);
@@ -253,7 +292,7 @@ public class Main extends Activity {
      flex(button(r,(k.equals("a")?"开始  ":next?"次日结束  ":"结束  ")+time(n),false,()->Frost.time(this,k,n)),dp(50));
     }
    }
-   gap(body,24);segment(body,new String[]{"学习模式","睡眠模式"},sleep?1:0,i->{p.edit().putBoolean("sleep",i==1).apply();draw();});
+   gap(body,24);segment(body,new String[]{"学习模式","睡眠模式"},sleep?1:0,i->{if((i==1)==sleep)return;p.edit().putBoolean("sleep",i==1).apply();draw();});
   }
   gap(body,12);
   if(active&&wasRunning)progress();

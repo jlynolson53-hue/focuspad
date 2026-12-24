@@ -111,7 +111,7 @@ final class Desk {
         }else{
             ScrollView old=scrollOf(shell.getChildAt(0));if(old!=null&&previous>=0)offsets[previous]=old.getScrollY();
             shell.removeViewAt(0);shell.addView(content,0,new FrameLayout.LayoutParams(-1,-1));
-            if(previous!=a.tab){rail.move(a.tab);Motion.enter(content,d(previous<a.tab?16:-16),0,0);}
+            if(previous!=a.tab){rail.move(a.tab);}
         }
         for(int k=0;k<3;k++){
             LinearLayout item=(LinearLayout)strip.getChildAt(k);boolean on=k==a.tab;
