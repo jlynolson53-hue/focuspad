@@ -20,24 +20,30 @@ final class Frost extends AlertDialog.Builder {
  static void surface(Window w){
   View v=w.getDecorView();
   w.setDimAmount(night(v)?.32f:.21f);
+  FrameLayout glass=null;ViewGroup panel=null;
+  if(android.os.Build.MANUFACTURER.equalsIgnoreCase("HONOR")){
+   ViewGroup p=w.findViewById(android.R.id.content);
+   if(p instanceof FrameLayout&&p.getChildCount()==1){
+    try{
+     com.hihonor.uikit.transparency.api.HnVisualEffectLayout host=new com.hihonor.uikit.transparency.api.HnVisualEffectLayout(v.getContext());
+     com.hihonor.uikit.transparency.api.HnGlassEffect effect=new com.hihonor.uikit.transparency.api.HnGlassEffect();
+     effect.setFollowSystemSettings(false);
+     effect.setMaterialType(com.hihonor.uikit.transparency.api.HnMaterialType.LIQUID_GLASS);
+     effect.setWidgetSize(com.hihonor.uikit.transparency.api.HnWidgetSize.BIG);
+     effect.setAdaptToBackground(true);effect.setInteractive(false);
+     host.setVisualEffect(effect);host.setRadius(dp(v,30));glass=host;panel=p;
+    }catch(RuntimeException|LinkageError ex){android.util.Log.w("FocusPad","Dialog glass unavailable",ex);}
+   }
+  }
+  if(glass!=null){
+   View body=panel.getChildAt(0);ViewGroup.LayoutParams lp=body.getLayoutParams();
+   panel.removeView(body);glass.addView(body,new FrameLayout.LayoutParams(-1,-2));panel.addView(glass,lp);
+   w.setBackgroundDrawable(new ColorDrawable(0));
+   body.setBackground(null);
+   if(Build.VERSION.SDK_INT>=31)w.setBackgroundBlurRadius(dp(v,30));
+   return;
+  }
   w.setBackgroundDrawable(shape(v,30,night(v)?0xff233449:0xfff9fcff,night(v)?0xff101923:0xffe4eef8));
-  if(!android.os.Build.MANUFACTURER.equalsIgnoreCase("HONOR"))return;
-  ViewGroup panel=w.findViewById(android.R.id.content);
-  if(!(panel instanceof FrameLayout)||panel.getChildCount()!=1)return;
-  FrameLayout glass;
-  try{
-   com.hihonor.uikit.transparency.api.HnVisualEffectLayout host=new com.hihonor.uikit.transparency.api.HnVisualEffectLayout(v.getContext());
-   com.hihonor.uikit.transparency.api.HnGlassEffect effect=new com.hihonor.uikit.transparency.api.HnGlassEffect();
-   effect.setFollowSystemSettings(false);
-   effect.setMaterialType(com.hihonor.uikit.transparency.api.HnMaterialType.LIQUID_GLASS);
-   effect.setWidgetSize(com.hihonor.uikit.transparency.api.HnWidgetSize.BIG);
-   effect.setAdaptToBackground(true);effect.setInteractive(false);
-   host.setVisualEffect(effect);host.setRadius(dp(v,30));glass=host;
-  }catch(RuntimeException|LinkageError ex){android.util.Log.w("FocusPad","Dialog glass unavailable",ex);return;}
-  View body=panel.getChildAt(0);ViewGroup.LayoutParams lp=body.getLayoutParams();
-  panel.removeView(body);glass.addView(body,new FrameLayout.LayoutParams(-1,-2));panel.addView(glass,lp);
-  w.setBackgroundDrawable(new ColorDrawable(0));
-  body.setBackground(shape(v,30,night(v)?0xa8112135:0xbaffffff,night(v)?0x98101e30:0x9debf4ff));
  }
  static StateListDrawable mark(View v,boolean radio){
   StateListDrawable s=new StateListDrawable();

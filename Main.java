@@ -230,7 +230,7 @@ public class Main extends Activity {
   if(!keep){
    focusSolo=solo;focusScroll=new ScrollView(this);focusScroll.setFillViewport(true);
    focusRoot=new LinearLayout(this);focusRoot.setOrientation(wide?0:1);
-   focusScroll.setPadding(0,0,0,dp(solo?0:82));focusScroll.setClipToPadding(true);
+   focusScroll.setPadding(0,0,0,dp(solo?0:82));focusScroll.setClipToPadding(false);
    focusScroll.addView(focusRoot);focusSky=null;
    if(solo)setContentView(focusScroll);else desk.attach(focusScroll);
   }

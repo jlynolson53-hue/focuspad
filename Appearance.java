@@ -35,7 +35,7 @@ final class Appearance {
   LinearLayout parent=(LinearLayout)v.getParent();int index=parent.indexOfChild(v);
   FrameLayout host=material(v.getContext(),Frost.dp(v,radius));if(host==null)return;
   ViewGroup.LayoutParams lp=v.getLayoutParams();parent.removeView(v);
-  v.setBackground(Frost.shape(v,radius,tint,tint));
+  v.setBackground(null);
   host.addView(v,-1,lp.height==-2?-2:-1);parent.addView(host,index,lp);
  }
 }

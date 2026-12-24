@@ -40,12 +40,17 @@ AAR 的清单只有 `package`，没有组件/权限，无需合并清单。`prep
 2. **AAR 资源合并冲突**
    - AAR 自带 `res/values/strings.xml` 与应用的 `strings.xml` 同名，直接合并会覆盖应用资源（缺 `@string/desc`）。
    - 处理：`prepare.py` 对重名文件加 `_aar` 后缀。
-3. **液态玻璃效果不明显（未完全解决）**
-   - 设备：荣耀 ROD2-W69，MagicOS 11.0.0（Android 17）；系统通透已开（`transparency_value=100`、`transparency_material=2`、`systemui_current_transparent_mode=1`）。
-   - 已做：子 View 透明、改为 `SMALL + GENERAL` 参数。
-   - 现状：效果仍偏淡，待继续排查（可尝试显式 `setMaterialType(HnMaterialType.LIQUID_GLASS)`、调整 `setTransparencyLevel`、或改用 `HnGradientBlurEffect` 等）。
+3. **液态玻璃效果不明显（已定位并修复遮挡）**
+   - 设备：荣耀 ROD2-W69，MagicOS 11.0.0（Android 17）。应用内实测 SDK 配置：`support=true config=true level=0(高端) material=2(液态玻璃) mode=3 liquid=true`，走的是高端液态玻璃分支，没有降级。
+   - 根因（应用侧遮挡）：
+     1. `Frost` 弹窗把内容根布局设了 0xba/0xa8 不透明度的背景，玻璃层被盖住；
+     2. 弹窗窗口没有开启跨窗模糊（`setBackgroundBlurRadius`）；
+     3. `Appearance.chip` 给按钮自身画了 tint 背景，同样遮挡玻璃；
+     4. 滚动内容被 padding 裁剪，不会滚到导航栏下方，玻璃背后只有纯渐变背景。
+   - 修复（versionCode 25）：弹窗内容背景透明并恢复 `setBackgroundBlurRadius(dp(30))`；chip 被玻璃包裹时背景清空；`clipToPadding=false` 让内容可滚到导航栏下；玻璃参数保持 LIQUID/BIG（弹窗）与 SMALL+GENERAL（导航/按钮）。
+   - 说明：荣耀原生界面背后是壁纸/内容，通透效果建立在可模糊的背景上；纯色或近白渐变背景上玻璃本身就不会明显。
 4. **版本号**
-   - 1.9.3：versionCode 21（versionName 1.9.3；含弹窗玻璃层、弹簧动效、编辑弹窗/按钮样式调整与时长选择局部刷新）；此前 1.9.2 SDK 集成版为 versionCode 16。旧包（versionCode ≤ 12，或 CI 里仍是 1.8.1 的 artifact）在已装 16 的平板上安装会提示“此应用已存在较高版本”。
+   - 1.9.3：versionCode 25（versionName 1.9.3；含弹窗玻璃层与遮挡修复、弹簧动效、编辑弹窗/按钮样式调整与时长选择局部刷新）；此前 1.9.2 SDK 集成版为 versionCode 16。
 
 ## 验证
 
