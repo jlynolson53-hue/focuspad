@@ -34,8 +34,8 @@ final class Journal {
     static String day(long ms){
         return new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.ROOT).format(new Date(ms));
     }
-    void start(String name,int minutes,boolean limited){
-        p.edit().putString("taskName",name).putBoolean("simple",!limited)
+    void start(String name,int minutes,boolean limited,String id){
+        p.edit().putString("journalId",id).putString("taskName",name).putBoolean("simple",!limited)
           .putLong("journalStart",System.currentTimeMillis()).apply();
         Schedule.start(p,minutes);
     }
@@ -49,6 +49,7 @@ final class Journal {
             if(seconds>0)rows.put(new JSONObject().put("end",end).put("day",day(end)).put("seconds",seconds)
                 .put("name",p.getString("taskName","专注")).put("complete",left==0));
         }catch(JSONException ignored){}
-        p.edit().putString("logs",rows.toString()).remove("journalStart").remove("taskName").remove("simple").apply();
+        Plans.credit(this,p.getString("journalId",""),seconds,left==0,end);
+        p.edit().remove("journalId").putString("logs",rows.toString()).remove("journalStart").remove("taskName").remove("simple").apply();
     }
 }

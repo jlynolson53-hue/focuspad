@@ -15,7 +15,7 @@ public class Main extends Activity {
  Journal journal;
  Desk desk;
  int tab=0;
- void startTask(String name,int n){
+ void startTask(String name,int n,String taskId){
   if(p.contains(Managed.ACTIVE)){toast("请先结束设备策略或完成恢复");return;}
   if(p.getBoolean("daily",false)||Schedule.seconds(p)>0){toast("请先结束已有计划");tab=1;draw();return;}
   if(p.getBoolean("soloTask",false)){
@@ -25,13 +25,13 @@ public class Main extends Activity {
      if(Schedule.seconds(p)>0||p.getBoolean("daily",false)||p.contains(Managed.ACTIVE))return;
      if(!Managed.owner(this)||!Safety.exact(this)){toast("请先检查设备管理及闹钟权限");return;}
      if(!Managed.apply(this,n*60L,false,true))return;
-     journal.start(name,n,true);tab=1;draw();
+     journal.start(name,n,true,taskId);tab=1;draw();
     }).show();return;
   }
   boolean locked=p.getBoolean("strict",false);
   if(locked&&Guard.live==null){toast("请开启无障碍服务，或关闭待办专注限制");return;}
   if(locked&&actual().isEmpty()){toast("请先在锁机页选择可用应用");tab=1;draw();return;}
-  journal.start(name,n,locked);
+  journal.start(name,n,locked,taskId);
   if(Guard.live!=null)Guard.live.tick();
   tab=1;draw();
  }
