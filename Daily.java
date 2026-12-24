@@ -25,7 +25,7 @@ final class Daily {
  static void fail(Context c,String reason){
   SharedPreferences p=Guard.prefs(c);
   if(p.contains("journalStart"))new Journal(p).finish();
-  cancel(c);Schedule.stop(p);Managed.restore(c);c.stopService(new Intent(c,Offline.class));
+  cancel(c);Schedule.stop(p);Schedule.disarm(c);Managed.restore(c);c.stopService(new Intent(c,Offline.class));
   p.edit().putString(ERROR,reason).apply();SystemPause.note(c,reason);
  }
  static void sync(Context c){

@@ -57,3 +57,9 @@ adb install -r out/FocusPad.apk
 ```
 
 安装后点底部「待办 / 锁机 / 统计」不闪退即通过；玻璃效果需在设备上目视检查。
+
+## 后台保活与到点收尾
+
+- `Keep extends DeviceAdminService`（清单注册 `android.app.action.DEVICE_ADMIN_SERVICE`）：设备所有者身份下由系统绑定并保持连接，进程按前台/重要级对待，避免切后台或息屏后被系统优先回收。
+- 单次专注到点由 `Schedule.arm()` 设 `AlarmManager` `RTC_WAKEUP` 精确闹钟（action `local.focuspad.END`），`Restore` 收到后结束 journal、清理计划并恢复策略；`BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` 会重新 arm 或立即收尾。手动结束、每日计划失败时 `disarm` 清掉闹钟。
+- `DevicePolicyManager` 没有电池优化白名单接口，所以后台保活走 DeviceAdminService 绑定 + 精确闹钟，不依赖电池白名单。

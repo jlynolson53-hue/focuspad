@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.focuspad" android:versionCode="32" android:versionName="1.10.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.focuspad" android:versionCode="34" android:versionName="1.10.0">
 <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="33"/>
 <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
 <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
@@ -15,6 +15,7 @@
 <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
 <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="local.focuspad.shizuku" android:enabled="true" android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
 <activity android:name=".Main" android:exported="true" android:launchMode="singleTask"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<service android:name=".Keep" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN"><intent-filter><action android:name="android.app.action.DEVICE_ADMIN_SERVICE"/></intent-filter></service>
 <service android:name=".Guard" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
 <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
 <meta-data android:name="android.accessibilityservice" android:resource="@xml/guard"/></service>

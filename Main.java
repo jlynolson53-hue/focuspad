@@ -25,13 +25,14 @@ public class Main extends Activity {
      if(Schedule.seconds(p)>0||p.getBoolean("daily",false)||p.contains(Managed.ACTIVE))return;
      if(!Managed.owner(this)||!Safety.exact(this)){toast("请先检查设备管理及闹钟权限");return;}
      if(!Managed.apply(this,n*60L,false,true))return;
-     journal.start(name,n,true,taskId);tab=1;draw();
+     journal.start(name,n,true,taskId);Schedule.arm(this,p);tab=1;draw();
     }).show();return;
   }
   boolean locked=p.getBoolean("strict",false);
   if(locked&&Guard.live==null){toast("请开启无障碍服务，或关闭待办专注限制");return;}
   if(locked&&actual().isEmpty()){toast("请先在锁机页选择可用应用");tab=1;draw();return;}
   journal.start(name,n,locked,taskId);
+  Schedule.arm(this,p);
   if(Guard.live!=null)Guard.live.tick();
   tab=1;draw();
  }
@@ -374,7 +375,7 @@ public class Main extends Activity {
   Button positive=dialog.getButton(-1);
   positive.setOnClickListener(v->{
    if(SystemClock.elapsedRealtime()<deadline&&Schedule.seconds(p)>0&&Guard.live!=null)return;
-   dialog.dismiss();if(p.contains("journalStart")){journal.finish();tab=0;}Daily.cancel(this);Managed.restore(this);Schedule.stop(p);stopService(new Intent(this,Offline.class));
+   dialog.dismiss();if(p.contains("journalStart")){journal.finish();tab=0;}Daily.cancel(this);Managed.restore(this);Schedule.stop(p);Schedule.disarm(this);stopService(new Intent(this,Offline.class));
    if(Guard.live!=null)Guard.live.tick();draw();
   });
   Runnable tick=new Runnable(){public void run(){
@@ -466,6 +467,7 @@ public class Main extends Activity {
    Daily.cancel(this);
    if(!Managed.begin(this,duration))return;
    Schedule.start(p,duration);
+   Schedule.arm(this,p);
   }
   if(Guard.live!=null)Guard.live.tick();draw();
  }
@@ -514,7 +516,7 @@ public class Main extends Activity {
   if(p.getLong("until",0)>0&&!running){
     if(exitDialog!=null)exitDialog.dismiss();
     if(p.contains("journalStart")){journal.finish();tab=0;toast("本次专注已完成");}
-    Managed.restore(Main.this);Schedule.stop(p);draw();
+    Managed.restore(Main.this);Schedule.stop(p);Schedule.disarm(Main.this);draw();
    }
   if(Managed.solo(p)&&tab!=1||wasRunning!=running||hadService!=(Guard.live!=null)){
    if(exitDialog!=null&&wasRunning!=running)exitDialog.dismiss();
