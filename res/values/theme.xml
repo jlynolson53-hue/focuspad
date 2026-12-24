@@ -1,0 +1,1 @@
+<resources><style name="FocusTheme" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:windowBackground">#e4eff6</item><item name="android:colorAccent">#155eb0</item></style></resources>

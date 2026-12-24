@@ -10,19 +10,20 @@ final class Motion {
  static boolean enabled(){return ValueAnimator.areAnimatorsEnabled();}
  static void enter(View view,float x,float y,int delay){
   if(!enabled())return;
+  view.setTranslationX(x);view.setTranslationY(y);view.setAlpha(.68f);
   view.post(()->{
-   if(!view.isAttachedToWindow()||!view.isShown())return;
-   view.setTranslationX(x);view.setTranslationY(y);view.setAlpha(.45f);
+   if(!view.isAttachedToWindow()||!view.isShown()){view.setTranslationX(0);view.setTranslationY(0);view.setAlpha(1);return;}
    view.animate().translationX(0).translationY(0).alpha(1).setStartDelay(delay).setDuration(295).setInterpolator(ease).start();
   });
  }
  static class Rail extends Drawable{
   final Paint paint=new Paint(3);
   float pos;
-  final int pad;
+  final int pad;boolean nativeGlass;final boolean night;
   Rail(Main a,int from,int to,View host){
-   pad=a.dp(6);pos=to;
+   night=Appearance.dark(a);pad=a.dp(6);pos=to;
    if(from<0||from==to||!enabled())return;
+   pos=from;
    host.post(()->{
     if(!host.isAttachedToWindow())return;
     ValueAnimator v=ValueAnimator.ofFloat(from,to);
@@ -32,9 +33,12 @@ final class Motion {
   }
   public void draw(Canvas c){
    float w=getBounds().width(),h=getBounds().height(),r=h*.5f;
-   paint.setColor(0xfaffffff);c.drawRoundRect(0,0,w,h,r,r,paint);
+   paint.setColor(nativeGlass?(night?0x60203142:0x50ffffff):night?0xf01c2939:0xdfffffff);c.drawRoundRect(0,0,w,h,r,r,paint);
    float slot=(w-2*pad)/3,x=pad+pos*slot;
-   paint.setColor(0xffe2eff9);c.drawRoundRect(x,4*pad/6,x+slot,h-4*pad/6,r,r,paint);
+   float stretch=(float)Math.abs(Math.sin(pos*Math.PI))*pad;
+   paint.setColor(night?0xe1365069:0xd2c9e6fc);c.drawRoundRect(x-stretch,pad*.7f,x+slot+stretch,h-pad*.7f,r,r,paint);
+   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,pad/7f));paint.setColor(night?0x38ffffff:0xeaffffff);
+   c.drawRoundRect(1,1,w-1,h-1,r,r,paint);paint.setStyle(Paint.Style.FILL);
   }
   public void setAlpha(int a){} public void setColorFilter(ColorFilter f){} public int getOpacity(){return PixelFormat.TRANSLUCENT;}
  }

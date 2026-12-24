@@ -19,7 +19,7 @@ public class Main extends Activity {
   if(p.contains(Managed.ACTIVE)){toast("请先结束设备策略或完成恢复");return;}
   if(p.getBoolean("daily",false)||Schedule.seconds(p)>0){toast("请先结束已有计划");tab=1;draw();return;}
   if(p.getBoolean("soloTask",false)){
-   new AlertDialog.Builder(this).setTitle("锁定留白 "+n+" 分钟？")
+   new Frost(this).setTitle("锁定留白 "+n+" 分钟？")
     .setMessage(name+"\n\n只能停留在倒计时页，不能提前结束。时间到后自动解锁。请先确认不需要使用其他应用。")
     .setNegativeButton("取消",null).setPositiveButton("开始锁定",(d,i)->{
      if(Schedule.seconds(p)>0||p.getBoolean("daily",false)||p.contains(Managed.ACTIVE))return;
@@ -44,9 +44,9 @@ public class Main extends Activity {
  void bounce(View view){
   view.setOnTouchListener((v,e)->{
    if(!Motion.enabled())return false;int event=e.getActionMasked();
-   if(event==MotionEvent.ACTION_DOWN)v.animate().setStartDelay(0).setInterpolator(Motion.ease).scaleX(.965f).scaleY(.95f).setDuration(75).start();
+   if(event==MotionEvent.ACTION_DOWN)v.animate().setStartDelay(0).setInterpolator(Motion.ease).scaleX(.978f).scaleY(.978f).setDuration(75).start();
    if(event==MotionEvent.ACTION_UP||event==MotionEvent.ACTION_CANCEL)
-    v.animate().setStartDelay(0).scaleX(1).scaleY(1).setDuration(230).setInterpolator(new android.view.animation.OvershootInterpolator(1f)).start();
+    v.animate().setStartDelay(0).scaleX(1).scaleY(1).setDuration(230).setInterpolator(new android.view.animation.OvershootInterpolator(.45f)).start();
    return false;
   });
  }
@@ -62,7 +62,7 @@ public class Main extends Activity {
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(3),dp(4),dp(3),dp(4));l.updateViewLayout(v,lp);bounce(v);return v;
  }
  void toggle(LinearLayout l,String key,String name,boolean def){
-  Switch sw=new Switch(this);sw.setText(name);sw.setTextColor(link);sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0x9964d5c1:0x8812635d,darkPanel?0x60ffffff:0x40102122}));sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0xffa1e9da:green,0xfff1f5f5}));sw.setTextSize(16);sw.setMinHeight(dp(48));sw.setChecked(p.getBoolean(key,def));l.addView(sw);
+  Switch sw=new Switch(this);sw.setText(name);GradientDrawable track=Frost.shape(sw,18,-1,-1),thumb=Frost.shape(sw,14,-1,-1);track.setSize(dp(50),dp(30));thumb.setSize(dp(26),dp(26));sw.setTrackDrawable(track);sw.setThumbDrawable(thumb);sw.setSwitchMinWidth(dp(52));sw.setTextColor(link);sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0x9964d5c1:0x8812635d,darkPanel?0x60ffffff:0x40102122}));sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0xffa1e9da:green,0xfff1f5f5}));sw.setTextSize(16);sw.setMinHeight(dp(48));sw.setChecked(p.getBoolean(key,def));l.addView(sw);
   sw.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean(key,on).apply();draw();});
  }
  String time(int n){return String.format(Locale.ROOT,"%02d:%02d",n/60,n%60);}
@@ -104,7 +104,7 @@ public class Main extends Activity {
  }
  class Lake extends Drawable{
   Paint pen=new Paint(3);
-  boolean night=!p.contains("journalStart")&&p.getBoolean("sleep",false);
+  boolean night=Appearance.dark(Main.this)||!p.contains("journalStart")&&p.getBoolean("sleep",false);
   boolean wide=getResources().getConfiguration().screenWidthDp>=780;
   boolean compact=!wide&&getResources().getConfiguration().screenHeightDp<950;
   public void draw(Canvas c){
@@ -169,17 +169,18 @@ public class Main extends Activity {
   if(tab!=1){desk.show();return;}
   boolean active=p.getBoolean("daily",false)||wasRunning;
   boolean sleep=!p.contains("journalStart")&&p.getBoolean("sleep",false);
-  getWindow().setStatusBarColor(sleep?0xff132d41:0xffd7e9e6);
-  getWindow().getDecorView().setSystemUiVisibility(sleep?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-  getWindow().setNavigationBarColor(sleep?0xff102938:green);
-  darkPanel=sleep;
-  accent=sleep?0xff92d8cb:green;
-  link=sleep?0xffedf6fa:ink;
-  subtleFill=sleep?0x1cffffff:0x62ffffff;
-  int foreground=sleep?0xfff6f3e3:ink;
-  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(sleep?0xff102938:0xff2b6967);
+  boolean dim=Appearance.dark(this)||sleep;
+  getWindow().setStatusBarColor(dim?0xff132d41:0xffd7e9e6);
+  getWindow().getDecorView().setSystemUiVisibility(dim?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+  getWindow().setNavigationBarColor(dim?0xff102938:green);
+  darkPanel=dim;
+  accent=dim?0xff92d8cb:green;
+  link=dim?0xffedf6fa:ink;
+  subtleFill=dim?0x1cffffff:0x62ffffff;
+  int foreground=dim?0xfff6f3e3:ink;
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(dim?0xff102938:0xff2b6967);
   LinearLayout root=new LinearLayout(this);root.setOrientation(wide?0:1);scroll.setPadding(0,0,0,dp(solo?0:82));scroll.setClipToPadding(true);scroll.addView(root);if(solo)setContentView(scroll);else desk.attach(scroll);
-  Lake sky=new Lake();root.setBackground(sky);backdrop=new Glass.Surface(root,sky,sleep);
+  Lake sky=new Lake();root.setBackground(sky);backdrop=new Glass.Surface(root,sky,dim);
   LinearLayout scene=new LinearLayout(this);scene.setOrientation(1);scene.setGravity(1);
   root.addView(scene,new LinearLayout.LayoutParams(wide?0:-1,wide?-1:dp(compact?252:422),wide?1:0));
   gap(scene,wide?72:compact?8:34);
@@ -193,7 +194,7 @@ public class Main extends Activity {
    else confirm(repeat?0:minutes);
   });
   if(solo)scene.removeView(go);
-  go.setTextColor(ink);go.setBackground(new Glass(backdrop,go,true));go.setTypeface(Typeface.DEFAULT_BOLD);
+  go.setTextColor(dim?Color.WHITE:ink);go.setBackground(new Glass(backdrop,go,true));go.setTypeface(Typeface.DEFAULT_BOLD);
   go.setLayoutParams(new LinearLayout.LayoutParams(dp(256),dp(54)));gap(scene,wide?20:compact?10:20);
   body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout.LayoutParams panel=new LinearLayout.LayoutParams(wide?0:-1,wide?-1:-2,wide?1.03f:0);
@@ -227,7 +228,7 @@ public class Main extends Activity {
     for(String k:new String[]{"a","b"}){
      int n=p.getInt(k,k.equals("a")?1320:420);
      if(k.equals("b"))r.addView(new View(this),dp(10),1);
-     flex(button(r,(k.equals("a")?"开始  ":next?"次日结束  ":"结束  ")+time(n),false,()->new TimePickerDialog(this,(v,x,y)->{p.edit().putInt(k,x*60+y).apply();draw();},n/60,n%60,true).show()),dp(50));
+     flex(button(r,(k.equals("a")?"开始  ":next?"次日结束  ":"结束  ")+time(n),false,()->Frost.time(this,k,n)),dp(50));
     }
    }
    gap(body,24);segment(body,new String[]{"学习模式","睡眠模式"},sleep?1:0,i->{p.edit().putBoolean("sleep",i==1).apply();draw();});
@@ -277,20 +278,20 @@ public class Main extends Activity {
   input.setTextSize(30);input.setTextColor(green);
   LinearLayout form=new LinearLayout(this);form.setOrientation(1);
   form.setPadding(dp(24),dp(10),dp(24),0);form.addView(input,-1,dp(68));
-  label(form,"输入 1 至 720 分钟",14,muted).setTextColor(muted);
-  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("自定义专注时长").setView(form)
+  label(form,"输入 1 至 720 分钟",14,muted).setTextColor(Appearance.dark(this)?0xffbbcbda:muted);
+  AlertDialog dialog=new Frost(this).setTitle("自定义专注时长").setView(form)
    .setNegativeButton("取消",null).setPositiveButton("确定",null).show();
   dialog.getButton(-1).setOnClickListener(v->{
    int n=0;
    try{n=Integer.parseInt(input.getText().toString());}catch(Exception ignored){}
-   if(n<1||n>720){input.setError("请输入 1 至 720 之间的整数");return;}
+   if(n<1||n>720){Frost.error(input,"请输入 1 至 720 之间的整数");return;}
    minutes=n;p.edit().putInt("lastDuration",n).apply();dialog.dismiss();draw();
   });
   input.requestFocus();
  }
  void cooldown(){
   int delay=p.getInt("delay",0);
-  new AlertDialog.Builder(this).setTitle("提前结束前等待多久？")
+  new Frost(this).setTitle("提前结束前等待多久？")
    .setSingleChoiceItems(new String[]{"仅确认，不等待","15 秒","60 秒"},delay==60?2:delay==15?1:0,
     (d,i)->{p.edit().putInt("delay",new int[]{0,15,60}[i]).apply();d.dismiss();draw();})
    .setNegativeButton("取消",null).show();
@@ -302,7 +303,7 @@ public class Main extends Activity {
   int delay=timed&&(Guard.live!=null||p.getBoolean("simple",false))?p.getInt("delay",0):0;
   long deadline=SystemClock.elapsedRealtime()+delay*1000L;
   boolean daily=p.getBoolean("daily",false);
-  AlertDialog dialog=new AlertDialog.Builder(this)
+  AlertDialog dialog=new Frost(this)
    .setTitle(daily?"关闭每日计划？":"提前结束专注？")
    .setMessage((daily?"之后将不再每天自动开始。":"结束后将解除本次限制。")+
      (delay>0?"\n等待结束后再确认，也可以继续专注。":""))
@@ -370,7 +371,7 @@ public class Main extends Activity {
   card.addView(meter,-1,dp(20));gap(body,10);
  }
  void pick(){new AppList(this).show();}
- void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+ void toast(String s){runOnUiThread(()->Frost.notice(getWindow().getDecorView(),s));}
  boolean needsGuard(){return Guard.live==null&&(!Managed.requested(this)||p.getBoolean("offline",false));}
  void confirm(int duration){
   if(needsGuard()){toast("请先开启留白专注无障碍服务");return;}
@@ -379,7 +380,7 @@ public class Main extends Activity {
   if(p.contains(Managed.ACTIVE)){toast("请先结束当前设备策略");return;}
   boolean net=p.getBoolean("offline",false);
   int delay=p.getInt("delay",0);
-  new AlertDialog.Builder(this).setTitle(duration==0?"每天 "+time(a)+" 至 "+(b<a?"次日 ":"")+time(b):"专注 "+duration+" 分钟")
+  new Frost(this).setTitle(duration==0?"每天 "+time(a)+" 至 "+(b<a?"次日 ":"")+time(b):"专注 "+duration+" 分钟")
   .setMessage(p.getBoolean(Managed.SOLO,false)?"不能提前结束。请确认这段时间无需使用其他应用。"+Managed.describe(this)+(net?"将启用本地 VPN。":""):(Guard.live==null&&!p.getBoolean(Managed.LOCK,false)?"只启用所选设备策略，普通应用不受限制":p.getBoolean("sleep",false)?"限制全部普通应用":actual().isEmpty()?"未选中应用，将限制全部普通应用":"仅放行 "+actual().size()+" 个选中的普通应用")+"。"+Managed.describe(this)+(p.getBoolean(Managed.LOCK,false)||Guard.live==null?"":"普通应用由无障碍服务拦截。")+(p.getBoolean(Managed.INSTALL,false)?"":"后台安装可能绕过。")+""+(net?"本地 VPN 会替换现有 VPN，网络将中断，原 VPN 需手动重连。":"")+(delay>0?"提前结束前需等待 "+delay+" 秒。":"可回到留白提前结束。"))
   .setNegativeButton("取消",null).setPositiveButton("开启",(d,i)->{
    Intent v=net?VpnService.prepare(this):null;
@@ -462,7 +463,7 @@ public class Main extends Activity {
  }};
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(p.contains(Managed.ACTIVE)){tab=1;draw();}}
  protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putInt("tab",tab);out.putInt("minutes",minutes);out.putBoolean("repeat",repeat);}
- protected void onCreate(Bundle b){super.onCreate(b);current=this;Schedule.init(this);p=Guard.prefs(this);journal=new Journal(p);journal.seed();desk=new Desk(this);tab=Schedule.seconds(p)>0?1:0;minutes=p.getInt("lastDuration",25);repeat=p.getBoolean("lastRepeat",p.getBoolean("daily",false));if(b!=null){tab=b.getInt("tab",tab);minutes=b.getInt("minutes",25);repeat=b.getBoolean("repeat");}getWindow().setStatusBarColor(0xffd7e9e6);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}
+ protected void onCreate(Bundle b){setTheme(Appearance.dark(this)?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);super.onCreate(b);getWindow().setBackgroundDrawable(new ColorDrawable(Appearance.dark(this)?0xff101822:0xffe4eff6));current=this;Schedule.init(this);p=Guard.prefs(this);journal=new Journal(p);journal.seed();desk=new Desk(this);tab=Schedule.seconds(p)>0?1:0;minutes=p.getInt("lastDuration",25);repeat=p.getBoolean("lastRepeat",p.getBoolean("daily",false));if(b!=null){tab=b.getInt("tab",tab);minutes=b.getInt("minutes",25);repeat=b.getBoolean("repeat");}getWindow().setStatusBarColor(Appearance.dark(this)?0xff101822:0xffd7e9e6);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}
  protected void onResume(){super.onResume();Daily.resume(this);if(Managed.requested(this)&&!Managed.owner(this)&&!p.contains(Managed.ACTIVE))Safety.clearOptions(p);SystemPause.resume(this);draw();clock.run();}
  protected void onDestroy(){if(current==this)current=null;if(exitDialog!=null)exitDialog.dismiss();super.onDestroy();}
  protected void onPause(){h.removeCallbacks(clock);super.onPause();}

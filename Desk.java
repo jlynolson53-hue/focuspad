@@ -13,9 +13,9 @@ import org.json.*;
 final class Desk {
     final Main a;
     final Journal j;
-    final int ink=0xff192831,gray=0xff566879,blue=0xff2364a3;
+    final boolean night; final int ink,gray,blue;
     static final int[][] scenes={{0xff294b65,0xff87afc2,0xfff2d6a3},{0xff5a5074,0xffbc8d99,0xfff5cfb1},{0xff215f61,0xff74ad9f,0xfff3edbe},{0xff35406c,0xff696a9e,0xfffbe2ca}};
-    Desk(Main m){a=m;j=m.journal;}
+    Desk(Main m){a=m;j=m.journal;night=Appearance.dark(m);ink=night?0xffeff6ff:0xff192831;gray=night?0xffb5c7dc:0xff566879;blue=night?0xffa4daff:0xff2364a3;}
     int d(int n){return a.dp(n);}
     TextView text(LinearLayout l,String name,int size,int color){
         TextView t=a.label(l,name,size,color);t.setTextColor(color);return t;
@@ -97,7 +97,7 @@ final class Desk {
             if(selected){t.setTypeface(Typeface.DEFAULT_BOLD);}
             item.setOnClickListener(v->{if(pos!=a.tab){a.tab=pos;a.draw();}});a.bounce(item);item.setContentDescription(names[i]);
         }
-        return nav;
+        return Appearance.wrap(a,nav);
     }
     void attach(View content){
         FrameLayout root=new FrameLayout(a);
@@ -110,19 +110,20 @@ final class Desk {
     }
     TextView action(LinearLayout row,String s,Runnable r){
         TextView v=text(row,s,15,blue);v.setGravity(17);v.setMinHeight(d(46));v.setMinWidth(d(54));
-        v.setBackground(a.bg(0xc8ffffff));v.setPadding(d(15),0,d(15),0);v.setOnClickListener(x->r.run());a.bounce(v);
+        v.setBackground(a.bg(night?0xbd29394b:0xc8ffffff));v.setPadding(d(15),0,d(15),0);v.setOnClickListener(x->r.run());a.bounce(v);
         v.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));return v;
     }
     void show(){
-        a.getWindow().setStatusBarColor(0xffe4eff6);a.getWindow().setNavigationBarColor(0xfff8f9fa);
-        a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        a.darkPanel=false;a.link=ink;
+        a.getWindow().setStatusBarColor(night?0xff101822:0xffe4eff6);a.getWindow().setNavigationBarColor(night?0xff0b1018:0xfff8f9fa);
+        a.getWindow().getDecorView().setSystemUiVisibility(night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        a.darkPanel=night;a.link=ink;
         LinearLayout page=col();
-        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xffe4eff6,0xfff4f7f9,0xfff8fafb}));
+        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,night?new int[]{0xff101822,0xff151e2b,0xff0b1018}:new int[]{0xffe4eff6,0xfff4f7f9,0xfff8fafb}));
         int width=a.getResources().getConfiguration().screenWidthDp;
         int margin=d(Math.max(width>=780?40:15,(width-1050)/2));
         LinearLayout header=a.row(page);header.setPadding(margin,d(15),margin,d(10));
         TextView title=text(header,a.tab==0?"待办":"专注统计",26,ink);title.setTypeface(Typeface.DEFAULT_BOLD);a.flex(title,-2);
+        if(a.tab==2)action(header,"外观",()->Appearance.choose(a));
         boolean pending=a.p.getBoolean("daily",false)||Schedule.seconds(a.p)>0;
         if(a.tab==0){
             action(header,width<470?"系统":"系统限制",()->SystemPause.open(a));header.addView(new View(a),d(8),1);
@@ -159,7 +160,7 @@ final class Desk {
                 View tile=tile(i,tasks.optJSONObject(i));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,d(wide?148:110),1);
                 lp.setMargins(d(wide&&i%2==1?9:0),0,d(wide&&i%2==0?9:0),d(15));
-                r.addView(tile,lp);if(previous!=0&&i<8)Motion.enter(tile,0,d(12),i*32);
+                r.addView(tile,lp);if(previous!=0&&i<8)Motion.enter(tile,0,d(12),i*19);
                 if(wide&&i==tasks.length()-1&&i%2==0){
                     View empty=new View(a);LinearLayout.LayoutParams blank=new LinearLayout.LayoutParams(0,1,1);blank.leftMargin=d(9);r.addView(empty,blank);
                 }
@@ -189,7 +190,7 @@ final class Desk {
     }
     void strict(){
         if(Managed.owner(a)){
-            new AlertDialog.Builder(a).setTitle("待办番茄钟")
+            new Frost(a).setTitle("待办番茄钟")
              .setItems(new String[]{"只计时","单应用锁定 · 只允许留白","按白名单限制 · 无障碍"},(d,i)->{
                if(i==2){legacy();return;}
                a.p.edit().putBoolean("soloTask",i==1).putBoolean("strict",false).apply();show();
@@ -199,7 +200,7 @@ final class Desk {
     }
     void legacy(){
         boolean enabled=a.p.getBoolean("strict",false);
-        new AlertDialog.Builder(a).setTitle("待办专注限制")
+        new Frost(a).setTitle("待办专注限制")
           .setMessage("开启后，待办计时期间只放行锁机页选择的普通应用。系统设置仍可使用。断网仅在锁机页主动开启。")
           .setNeutralButton("调整名单",(d,i)->{a.tab=1;a.draw();})
           .setNegativeButton("取消",null)
@@ -222,14 +223,16 @@ final class Desk {
         minutes.setText(""+old.optInt("min"));minutes.setSelectAllOnFocus(true);r.addView(minutes);a.flex(minutes,d(56));
         text(r,"分钟",16,ink).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         CheckBox done=new CheckBox(a);done.setText("已完成");done.setChecked(old.optBoolean("done"));if(index>=0)content.addView(done);
-        AlertDialog.Builder builder=new AlertDialog.Builder(a).setTitle(index<0?"添加待办":"编辑待办").setView(content).setNegativeButton("取消",null).setPositiveButton("保存",null);
-        if(index>=0)builder.setNeutralButton("删除",(v,i)->new AlertDialog.Builder(a).setTitle("删除这条待办？").setMessage("已记录的专注时长将保留。").setNegativeButton("取消",null).setPositiveButton("删除",(x,y)->{j.save(index,null);show();}).show());
+        AlertDialog.Builder builder=new Frost(a).setTitle(index<0?"添加待办":"编辑待办").setView(content).setNegativeButton("取消",null).setPositiveButton("保存",null);
+        if(index>=0)builder.setNeutralButton("删除",(v,i)->new Frost(a).setTitle("删除这条待办？").setMessage("已记录的专注时长将保留。").setNegativeButton("取消",null).setPositiveButton("删除",(x,y)->{j.save(index,null);show();}).show());
         AlertDialog popup=builder.show();
+        minutes.setContentDescription("专注时长，分钟");
+        ((LinearLayout.LayoutParams)minutes.getLayoutParams()).setMargins(d(12),d(12),d(12),d(8));
         popup.getButton(-1).setOnClickListener(v->{
             String title=name.getText().toString().trim();int mins=0;
             try{mins=Integer.parseInt(minutes.getText().toString());}catch(Exception ignored){}
-            if(title.isEmpty()){name.setError("请输入待办名称");return;}
-            if(mins<1||mins>720){minutes.setError("限 1 至 720 分钟");return;}
+            if(title.isEmpty()){Frost.error(name,"请输入待办名称");return;}
+            if(mins<1||mins>720){Frost.error(minutes,"限 1 至 720 分钟");return;}
             if(index<0)j.add(title,mins,old.optInt("color"),false);
             else j.save(index,Journal.entry(title,mins,old.optInt("color"),done.isChecked()));
             popup.dismiss();show();
@@ -246,11 +249,11 @@ final class Desk {
             }
         }
         text(list,"今天  "+(totals[6]/60)+" 分钟    完成 "+count+" 次",21,ink);
-        LinearLayout chart=a.row(list);chart.setGravity(Gravity.BOTTOM);chart.setBackground(a.bg(Color.WHITE));
+        LinearLayout chart=a.row(list);chart.setGravity(Gravity.BOTTOM);chart.setBackground(a.bg(night?0xff1c2a39:Color.WHITE));
         for(int i=0;i<7;i++){
             LinearLayout col=col();col.setGravity(17);chart.addView(col);a.flex(col,-2);
             text(col,""+totals[i]/60,12,ink).setGravity(17);
-            View bar=new View(a);bar.setBackground(a.bg(i==6?blue:0xffadcadc));col.addView(bar,d(16),d(3+100*totals[i]/max));
+            View bar=new View(a);bar.setBackground(a.bg(i==6?blue:night?0xff507694:0xffadcadc));col.addView(bar,d(16),d(3+100*totals[i]/max));
             TextView day=text(col,i==6?"今天":keys[i].substring(5).replace("-","/"),12,gray);day.setPadding(0,d(8),0,d(12));day.setGravity(17);
         }
         a.gap(list,18);text(list,"最近记录",18,ink);

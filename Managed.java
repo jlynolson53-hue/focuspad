@@ -20,12 +20,12 @@ public final class Managed extends DeviceAdminReceiver {
  static void options(Main a){
   if(a.p.getBoolean("daily",false)||a.p.contains(ACTIVE)||Schedule.seconds(a.p)>0){a.toast("请先结束当前计划");return;}
   if(!owner(a)){
-   new AlertDialog.Builder(a).setTitle("设备未受留白管理")
+   new Frost(a).setTitle("设备未受留白管理")
     .setMessage("全局禁止安装和锁定任务白名单需要把留白配置为设备所有者。这台设备尚未配置。普通设备管理员和 Shizuku 授权都不能替代。\n\n当前可使用系统暂停和安装界面拦截。")
     .setPositiveButton("知道了",null).show();return;
   }
   boolean[] flags={a.p.getBoolean(INSTALL,false),a.p.getBoolean(LOCK,false),Safety.supported(a)&&a.p.getBoolean(Safety.WIFI,false)};
-  new AlertDialog.Builder(a).setTitle("锁机策略 · 单次与每日")
+  new Frost(a).setTitle("锁机策略 · 单次与每日")
    .setMultiChoiceItems(Safety.supported(a)?new String[]{"禁止安装应用","白名单锁定（单应用优先）","关闭 Wi-Fi 并锁定开关"}:new String[]{"禁止安装应用","白名单锁定（单应用优先）"},Arrays.copyOf(flags,Safety.supported(a)?3:2),(d,i,on)->flags[i]=on)
    .setPositiveButton("保存",(d,i)->{a.p.edit().putBoolean(INSTALL,flags[0]).putBoolean(LOCK,flags[1]).putBoolean(Safety.WIFI,flags[2]).apply();a.draw();})
    .setNegativeButton("取消",null).show();

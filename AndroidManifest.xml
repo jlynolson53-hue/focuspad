@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.focuspad" android:versionCode="10" android:versionName="1.8.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.focuspad" android:versionCode="14" android:versionName="1.9.2">
 <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="33"/>
 <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
 <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
@@ -7,7 +7,7 @@
 <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
-<application android:label="留白专注" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<application android:label="留白专注" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@style/FocusTheme">
 <receiver android:name=".Managed" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
 <meta-data android:name="android.app.device_admin" android:resource="@xml/admin"/>
 <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter></receiver>

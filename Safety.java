@@ -25,7 +25,7 @@ final class Safety {
   String state="留白设备所有者     "+(own?"已激活":"未激活")+"\n设备管理员             "+(admin?"已激活":"未激活")+"\n精确闹钟                 "+(alarm?"可用":"未授权")+"\nWi-Fi                       "+wifiStatus(a);
   if(own)state+="\n\n"+Daily.status(a)+(Daily.testing(a.p)?" · 测试中":"");
   if(!own)state+="\n\n强制关闭 Wi-Fi、全局禁装和锁定任务需要设备所有者。";
-  AlertDialog.Builder b=new AlertDialog.Builder(a).setTitle("设备管理").setMessage(state);
+  AlertDialog.Builder b=new Frost(a).setTitle("设备管理").setMessage(state);
   if(own){
    b.setNegativeButton("退出管理",(d,i)->leave(a));
    b.setPositiveButton(alarm?"选择策略":"闹钟授权",(d,i)->{
@@ -47,7 +47,7 @@ final class Safety {
   if(!Managed.owner(a))return;
   try{
    if(!clean(a)){a.toast("仍有计划或限制，请等限制解除后再退出");return;}
-   new AlertDialog.Builder(a).setTitle("解除留白的设备所有者身份？")
+   new Frost(a).setTitle("解除留白的设备所有者身份？")
     .setMessage("仅适用于自己的测试设备。系统可能拒绝退出，残留策略也可能需要额外处理。重新激活需重新配置。独立防卸载请单独关闭。此操作不会调用抹除设备。")
     .setNegativeButton("取消",null).setPositiveButton("验证身份",(d,i)->{
       Intent auth=a.getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent("退出留白设备管理","验证后需要再次确认");
@@ -58,7 +58,7 @@ final class Safety {
  }
  static void verified(Main a){
   long deadline=SystemClock.elapsedRealtime()+30000;
-  new AlertDialog.Builder(a).setTitle("最后确认").setMessage("解除后留白将失去整机管理权限。请在 30 秒内确认。")
+  new Frost(a).setTitle("最后确认").setMessage("解除后留白将失去整机管理权限。请在 30 秒内确认。")
    .setNegativeButton("取消",null).setPositiveButton("解除管理",(d,i)->{
     try{
      if(SystemClock.elapsedRealtime()>deadline||!Managed.owner(a)||!clean(a)){a.toast("验证过期或限制尚未恢复");return;}

@@ -46,9 +46,9 @@ final class AppList {
             String name=item.getKey(),id=item.getValue();
             if(!(name+" "+id).toLowerCase(Locale.ROOT).contains(key))continue;
             visible.add(id);
-            CheckBox cb=new CheckBox(a);
+            CheckBox cb=new CheckBox(a);Frost.check(cb);
             cb.setText(name+(hidden.contains(id)?"  ·  商店拦截优先":""));
-            cb.setTextColor(a.ink);cb.setTextSize(16);
+            cb.setTextColor(Appearance.dark(a)?0xffd8eaff:a.ink);cb.setTextSize(16);
             cb.setPadding(a.dp(10),0,a.dp(8),0);cb.setMinHeight(a.dp(58));
             cb.setChecked(selection.contains(id));
             cb.setOnCheckedChangeListener((v,on)->{
@@ -63,14 +63,14 @@ final class AppList {
             }catch(Exception ignored){}
             list.addView(cb,-1,-2);
         }
-        if(visible.isEmpty())a.label(list,"找不到匹配的应用",15,a.muted).setTextColor(a.muted);
+        if(visible.isEmpty())a.label(list,"找不到匹配的应用",15,a.muted).setTextColor(Appearance.dark(a)?0xffd8eaff:a.muted);
     }
     void show(){
         LinearLayout l=new LinearLayout(a);l.setOrientation(1);
         l.setPadding(a.dp(20),a.dp(12),a.dp(20),0);
         query=new EditText(a);query.setHint("搜索应用名称或包名");query.setSingleLine(true);
         query.setTextSize(16);l.addView(query,-1,a.dp(54));
-        count=a.label(l,"",14,a.green);count.setTextColor(a.green);updateCount();
+        count=a.label(l,"",14,a.green);count.setTextColor(Appearance.dark(a)?0xffd8eaff:a.green);updateCount();
         ScrollView scroll=new ScrollView(a);
         list=new LinearLayout(a);list.setOrientation(1);scroll.addView(list);
         int height=Math.max(150,Math.min(400,a.getResources().getConfiguration().screenHeightDp-300));
@@ -81,7 +81,7 @@ final class AppList {
             public void onTextChanged(CharSequence s,int i,int n,int m){filter(s.toString());scroll.scrollTo(0,0);}
         });
         filter("");
-        dialog=new AlertDialog.Builder(a).setTitle("允许使用的应用").setView(l)
+        dialog=new Frost(a).setTitle("允许使用的应用").setView(l)
             .setPositiveButton("保存",(d,i)->{
                 a.p.edit().putStringSet("allow",new HashSet<>(selection)).apply();
                 a.draw();

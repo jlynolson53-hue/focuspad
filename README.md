@@ -1,4 +1,4 @@
-# 留白专注 1.8.1
+# 留白专注 1.9.2
 
 ## 单应用锁机
 
@@ -53,6 +53,15 @@ Android 9 及以上。安装后手动开启留白专注无障碍服务。第一�
 - `SIGNING_KEYSTORE_PASS`：密钥库密码（`pass` 文件中的一行）
 
 Actions 使用 Android SDK platform 33、build-tools 34.0.0 和 ecj 3.38.0。
+
+## 通透控件 SDK（荣耀）
+
+`Appearance.wrap` 直接调用荣耀官方「通透控件能力」SDK 的 `HnVisualEffectLayout` / `HnGlassEffect`（失败时回退为普通背景）。官方文档与下载页：<https://developer.honor.com/cn/docs/translucent/guides/integration>、<https://developer.honor.com/cn/docs/translucent/guides/sdk-privacy-policy>。
+
+- `deps/hnvisualeffect-11.0.0.134.aar`：Translucent Component Kit 11.0.0.134（官方 SDK 下载链接），SHA-256 `60fda147e308baa57168845d2e6d2ca03c77defc16ab7e73466bec2d42f4d8fc`
+- `deps/androidx-dynamicanimation-1.0.0.aar`：SDK 内部 `HnScalingEffect` 引用的 AndroidX DynamicAnimation 1.0.0，SHA-256 `ce005162c229bf308d2d5b12fb6cad0874069cbbeaccee63a8193bd08d40de04`
+
+构建时 `prepare.py` 解包所有 `deps/*.aar`，把其中的 `res` 合并进 `out/res`（同名文件追加 `_aar` 后缀），并把各 AAR 的 `classes.jar` 加入 ECJ 编译 classpath 与 D8 输入；`build.sh` 和 GitHub Actions 共用这一步。
 
 ## 界面预览
 preview/Render.java 使用 Robolectric 4.18.1、JUnit 4.13.2、Android 17 SDK 37 和 Native Graphics。放到测试源码目录，启用 Android resources 后运行。使用测试用的空应用列表和模拟服务状态，分别渲染单次、跨午夜、倒计时、竖屏和窄屏布局。截图上下为预留的系统栏空间。测试不启动真实 VPN 和无障碍服务。

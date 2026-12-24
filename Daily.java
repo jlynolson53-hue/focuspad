@@ -55,7 +55,7 @@ final class Daily {
   return String.join("  ·  ",list);
  }
  static void test(Main a){
-  new AlertDialog.Builder(a).setTitle("测试禁装 1 分钟？").setMessage("仅限制安装和更新。不会启动锁定任务、断网或更改已保存的策略。到点自动解除。")
+  new Frost(a).setTitle("测试禁装 1 分钟？").setMessage("仅限制安装和更新。不会启动锁定任务、断网或更改已保存的策略。到点自动解除。")
    .setNegativeButton("取消",null).setPositiveButton("开始测试",(d,i)->{
     if(!Managed.owner(a)||!Safety.exact(a)||!Safety.clean(a)||a.p.contains("journalStart")){a.toast("请检查精确闹钟权限并先结束其他限制");return;}
     if(Managed.apply(a,60,true)){a.draw();Safety.panel(a);}

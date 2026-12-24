@@ -15,7 +15,7 @@ final class SystemPause {
  static final ExecutorService worker=Executors.newSingleThreadExecutor();
  static volatile boolean running,stop;
  static final Handler ui=new Handler(Looper.getMainLooper());
- static void note(Context c,String s){ui.post(()->Toast.makeText(c,s,Toast.LENGTH_LONG).show());}
+ static void note(Context c,String s){ui.post(()->{if(Main.current!=null&&Main.current.hasWindowFocus())Main.current.toast(s);else Toast.makeText(c,s,Toast.LENGTH_LONG).show();});}
  static boolean ready(){
   try{return Shizuku.pingBinder()&&Shizuku.checkSelfPermission()==0;}catch(Exception e){return false;}
  }
@@ -113,7 +113,7 @@ final class SystemPause {
   if(list.isEmpty()){a.toast("没有可暂停的应用");return;}
   String[] names=list.keySet().toArray(new String[0]);
   boolean[] selected=new boolean[names.length];Arrays.fill(selected,false);
-  AlertDialog picker=new AlertDialog.Builder(a).setTitle("勾选要暂停的应用").setNeutralButton("全选",null)
+  AlertDialog picker=new Frost(a).setTitle("勾选要暂停的应用").setNeutralButton("全选",null)
    .setMultiChoiceItems(names,selected,(d,i,on)->selected[i]=on)
    .setPositiveButton("选择时长",(d,i)->{
     ArrayList<String> ids=new ArrayList<>(),labels=new ArrayList<>();
@@ -122,9 +122,9 @@ final class SystemPause {
     }
     if(ids.isEmpty()){a.toast("未选择任何应用");return;}
     int[] times={1,15,25,45,60,120};
-    new AlertDialog.Builder(a).setTitle("暂停 "+ids.size()+" 个应用")
+    new Frost(a).setTitle("暂停 "+ids.size()+" 个应用")
      .setItems(new String[]{"1 分钟 · 试用","15 分钟","25 分钟","45 分钟","1 小时","2 小时"},(x,j)->
-      new AlertDialog.Builder(a).setTitle("系统暂停 "+times[j]+" 分钟？")
+      new Frost(a).setTitle("系统暂停 "+times[j]+" 分钟？")
        .setMessage("独立计时。通知也会暂停，请先排除重要通信、验证和网络工具。重启后可能需要重连 Shizuku。\n\n"+String.join("、",labels))
        .setNegativeButton("取消",null).setPositiveButton("开始暂停",(y,k)->start(a,String.join(" ",ids),times[j])).show()).show();
    }).setNegativeButton("取消",null).show();
@@ -138,7 +138,7 @@ final class SystemPause {
    if(!names.contains(id)&&seen.add(id))exempt.add(r.activityInfo.applicationInfo.loadLabel(a.getPackageManager()).toString());
   }
   String fail=a.p.getString("pauseFailure","");
-  new AlertDialog.Builder(a).setTitle("按锁机白名单筛选")
+  new Frost(a).setTitle("按锁机白名单筛选")
    .setMessage("可暂停 "+names.size()+" 个应用。以下应用不参与暂停，包含白名单、系统组件、输入法及恢复工具。暂停商店不能阻止后台安装。新安装的应用不会自动加入。\n\n"+String.join("、",exempt)+(fail.isEmpty()?"":"\n\n上次未成功暂停\n"+fail))
    .setNegativeButton("取消",null).setPositiveButton("核对列表",(d,i)->batch(a)).show();
  }
@@ -162,10 +162,10 @@ final class SystemPause {
   Map<String,String> list=choices(a);
   String[] names=list.keySet().toArray(new String[0]);
   if(names.length==0){a.toast("没有可暂停的应用");return;}
-  new AlertDialog.Builder(a).setTitle("暂停一个应用").setItems(names,(d,i)->{
+  new Frost(a).setTitle("暂停一个应用").setItems(names,(d,i)->{
    int[] times={1,15,25,45,60,120};
-   new AlertDialog.Builder(a).setTitle("暂停多久？").setItems(new String[]{"1 分钟 · 试用","15 分钟","25 分钟","45 分钟","1 小时","2 小时"},(x,j)->
-    new AlertDialog.Builder(a).setTitle("暂停 "+times[j]+" 分钟？").setMessage(names[i]+"\n\n暂停期间无法打开，通知也会隐藏。计时独立于待办。重启或服务异常可能需要重新启动 Shizuku，再回这里恢复。")
+   new Frost(a).setTitle("暂停多久？").setItems(new String[]{"1 分钟 · 试用","15 分钟","25 分钟","45 分钟","1 小时","2 小时"},(x,j)->
+    new Frost(a).setTitle("暂停 "+times[j]+" 分钟？").setMessage(names[i]+"\n\n暂停期间无法打开，通知也会隐藏。计时独立于待办。重启或服务异常可能需要重新启动 Shizuku，再回这里恢复。")
      .setPositiveButton("开始暂停",(y,k)->start(a,list.get(names[i]),times[j])).setNegativeButton("取消",null).show()).show();
   }).setNegativeButton("取消",null).show();
  }
@@ -184,7 +184,7 @@ final class SystemPause {
     boolean on=protectedNow(run(CHECK+READ));
     ui.post(()->{
      if(a.isFinishing()||a.isDestroyed())return;
-     new AlertDialog.Builder(a).setTitle(on?"留白已开启防卸载":"留白未开启防卸载")
+     new Frost(a).setTitle(on?"留白已开启防卸载":"留白未开启防卸载")
       .setMessage("仅保护留白专注，持续到手动关闭。解除需要 Shizuku。系统升级后接口可能变化，届时此开关会停用，可能需要额外处理才能卸载。")
       .setNegativeButton("取消",null).setPositiveButton(on?"解除保护":"开启保护",(d,i)->worker.execute(()->{
        try{
@@ -193,11 +193,11 @@ final class SystemPause {
        }catch(Exception e){note(a,"未确认结果，请重新查询防卸载状态");}
       })).show();
     });
-   }catch(Exception e){android.util.Log.e("FocusPause","read",e);ui.post(()->{if(!a.isDestroyed()&&!a.isFinishing())new AlertDialog.Builder(a).setTitle("无法查询防卸载").setMessage("请检查系统版本和 Shizuku。\n"+(e.getCause()==null?e:e.getCause())).setPositiveButton("关闭",null).show();});}
+   }catch(Exception e){android.util.Log.e("FocusPause","read",e);ui.post(()->{if(!a.isDestroyed()&&!a.isFinishing())new Frost(a).setTitle("无法查询防卸载").setMessage("请检查系统版本和 Shizuku。\n"+(e.getCause()==null?e:e.getCause())).setPositiveButton("关闭",null).show();});}
   });
  }
  static void open(Main a){
-  AlertDialog.Builder b=new AlertDialog.Builder(a).setTitle("系统限制").setNegativeButton("关闭",null);
+  AlertDialog.Builder b=new Frost(a).setTitle("系统限制").setNegativeButton("关闭",null);
   String id=a.p.getString(KEY,"");
   long left=Math.max(0,(a.p.getLong(END,0)-SystemClock.elapsedRealtime()+999)/1000);
   if(a.p.contains(Managed.ACTIVE)){Safety.panel(a);return;}

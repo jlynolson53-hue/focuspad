@@ -100,8 +100,8 @@ final class Glass extends Drawable {
         Matrix m=new Matrix();m.setScale(w/(float)cached.getWidth(),h/(float)cached.getHeight());shader.setLocalMatrix(m);
         paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);paint.setShader(shader);
         c.drawRoundRect(rect,radius,radius,paint);
-        int top=button?0xc5ffffff:s.dark?0x7c15273e:0x9fffffff;
-        int bottom=button?0x9af0fff8:s.dark?0xb012263a:0xc2e6f4ef;
+        int top=button?s.dark?0xd2265262:0xc5ffffff:s.dark?0x7c15273e:0x9fffffff;
+        int bottom=button?s.dark?0xc0153546:0x9af0fff8:s.dark?0xb012263a:0xc2e6f4ef;
         paint.setShader(new LinearGradient(0,0,0,h,top,bottom,Shader.TileMode.CLAMP));
         c.drawRoundRect(rect,radius,radius,paint);
         paint.setStyle(Paint.Style.STROKE);

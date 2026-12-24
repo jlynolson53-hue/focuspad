@@ -9,6 +9,7 @@ on:
       - 'res/**'
       - 'deps/**'
       - 'align.py'
+      - 'prepare.py'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -58,10 +59,11 @@ jobs:
           BT=$ANDROID_HOME/build-tools/34.0.0
           AJ=$ANDROID_HOME/platforms/android-33/android.jar
           rm -rf out && mkdir -p out/classes
-          $BT/aapt2 compile --dir res -o out/res.zip
+          python3 prepare.py
+          $BT/aapt2 compile --dir out/res -o out/res.zip
           $BT/aapt2 link -o out/app.apk -I "$AJ" --manifest AndroidManifest.xml out/res.zip
-          java -jar /tmp/ecj.jar -8 -proc:none -warn:none -classpath "$AJ:$(echo deps/*.jar | tr ' ' ':')" -d out/classes ./*.java
-          $BT/d8 --min-api 28 --lib "$AJ" --output out deps/*.jar $(find out/classes -name '*.class')
+          java -jar /tmp/ecj.jar -8 -proc:none -warn:none -classpath "$AJ:$(echo deps/*.jar | tr ' ' ':'):$(echo out/aar/*/classes.jar | tr ' ' ':')" -d out/classes ./*.java
+          $BT/d8 --min-api 28 --lib "$AJ" --output out deps/*.jar $(echo out/aar/*/classes.jar) $(find out/classes -name '*.class')
           cd out
           zip -q -j app.apk classes.dex
           python3 ../align.py
