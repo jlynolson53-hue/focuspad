@@ -231,14 +231,14 @@ final class Desk {
     void editor(int index){
         JSONArray data=j.data("tasks");
         JSONObject old=index==-1?Journal.entry("",25,data.length()%4,false):data.optJSONObject(index);
-        LinearLayout content=col();content.setPadding(d(24),d(8),d(24),0);
+        LinearLayout content=col();content.setPadding(d(24),d(12),d(24),d(8));
         EditText name=new EditText(a);name.setHint("待办名称");name.setSingleLine(true);name.setText(old.optString("name"));
         name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(48)});content.addView(name,-1,d(58));
         LinearLayout r=a.row(content);text(r,"时长",16,ink).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         EditText minutes=new EditText(a);minutes.setSingleLine(true);minutes.setInputType(InputType.TYPE_CLASS_NUMBER);minutes.setGravity(17);
         minutes.setText(""+old.optInt("min"));minutes.setSelectAllOnFocus(true);r.addView(minutes);a.flex(minutes,d(56));
         text(r,"分钟",16,ink).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
-        LinearLayout shortcuts=a.row(content);
+        LinearLayout shortcuts=a.row(content);shortcuts.setPadding(0,d(6),0,d(6));
         TextView[] choices=new TextView[4];int[] lengths={15,25,45,60};
         for(int k=0;k<4;k++){
             final int m=lengths[k];TextView choice=action(shortcuts,""+m,()->{minutes.setText(""+m);minutes.setSelection(minutes.length());});
@@ -257,7 +257,7 @@ final class Desk {
         });
         Runnable update=()->{for(int k=0;k<4;k++){
             boolean active=minutes.getText().toString().equals(""+lengths[k]);TextView c=choices[k];c.setSelected(active);
-            c.setTextColor(active?Color.WHITE:blue);c.setBackground(a.bg(active?0xff175ca3:night?0xff25384b:0xffe5eef9));
+            c.setTextColor(active?(night?0xffd9eeff:0xff104584):blue);c.setBackground(a.bg(active?(night?0xff34577a:0xffcde5ff):night?0xff223142:0xffe8eef4));
         }};
         minutes.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int i,int n,int j){}public void onTextChanged(CharSequence s,int i,int n,int j){}public void afterTextChanged(Editable e){update.run();}});update.run();
         CheckBox done=new CheckBox(a);done.setText("已完成");done.setChecked(old.optBoolean("done"));if(index>=0)content.addView(done);

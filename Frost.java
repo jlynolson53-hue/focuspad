@@ -19,7 +19,7 @@ final class Frost extends AlertDialog.Builder {
  }
  static void surface(Window w,boolean blur){
   View v=w.getDecorView();
-  w.setBackgroundDrawable(shape(v,30,night(v)?(blur?0xdf233449:0xff202e40):blur?0xdfffffff:0xfff9fcff,night(v)?(blur?0xe3121c29:0xff101923):blur?0xb9def0ff:0xffe4eef8));
+  w.setBackgroundDrawable(shape(v,30,night(v)?(blur?0xdf233449:0xff202e40):blur?0xf5ffffff:0xfff9fcff,night(v)?(blur?0xe3121c29:0xff101923):blur?0xedf1f6fb:0xffe4eef8));
   w.setDimAmount(blur?.19f:.29f);
   if(Build.VERSION.SDK_INT>=31)w.setBackgroundBlurRadius(blur?dp(v,32):0);
  }
@@ -44,7 +44,7 @@ final class Frost extends AlertDialog.Builder {
  }
  static void check(CheckBox b){b.setButtonTintList(null);b.setButtonDrawable(mark(b,false));b.setMinHeight(dp(b,48));}
  static void field(EditText e){
-  StateListDrawable s=new StateListDrawable();GradientDrawable g=shape(e,16,night(e)?0xff263e56:0xfaffffff,night(e)?0xff213246:0xdfffffff);g.setStroke(dp(e,2),BLUE);
+  StateListDrawable s=new StateListDrawable();GradientDrawable g=shape(e,16,night(e)?0xff263e56:0xfaffffff,night(e)?0xff213246:0xf5ffffff);g.setStroke(dp(e,2),BLUE);
   s.addState(new int[]{android.R.attr.state_focused},g);s.addState(new int[]{},shape(e,16,night(e)?0xff101b29:0xcfffffff,night(e)?0xff172536:0x95ffffff));
   e.setBackgroundTintList(null);e.setBackground(s);e.setPadding(dp(e,14),0,dp(e,14),0);e.setMinHeight(dp(e,48));e.setTextColor(night(e)?0xffeff6ff:INK);e.setHintTextColor(night(e)?0xffb1c7d9:0xff50677c);
  }
@@ -72,15 +72,14 @@ final class Frost extends AlertDialog.Builder {
    boolean primary=id==-1;boolean danger=b.getText().toString().matches(".*(删除|解除|卸载).*" );
    int color=danger?0xffb52740:BLUE;
    b.setBackgroundTintList(null);b.setStateListAnimator(null);b.setElevation(0);b.setAllCaps(false);
-   b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x3379baff),shape(b,28,primary?color:night(b)?0x1bffffff:0x94ffffff,primary?(danger?0xffa02036:0xff1375bb):night(b)?0x11ffffff:0x66ffffff),null));
+   b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x3379baff),primary?shape(b,24,primary?color:night(b)?0x1bffffff:0x00ffffff,primary?(danger?0xffa02036:0xff1375bb):night(b)?0x11ffffff:0x00ffffff):new android.graphics.drawable.ColorDrawable(0),null));
    b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{0x88ffffff,primary?-1:night(b)?(danger?0xffff98a7:0xffa3d6ff):color}));
    b.setPadding(dp(b,14),0,dp(b,14),0);b.setMinHeight(dp(b,48));
    if(b.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)((ViewGroup.MarginLayoutParams)b.getLayoutParams()).setMarginStart(dp(b,5));
   }
-  ViewGroup panel=dialog.findViewById(android.R.id.content);
-  if(panel instanceof FrameLayout){
-   FrameLayout glass=Appearance.material(panel.getContext(),dp(panel,30));
-   if(glass!=null){glass.setClickable(false);glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);panel.addView(glass,0,new FrameLayout.LayoutParams(-1,-1));}
+  Button save=dialog.getButton(-1);
+  if(save!=null && save.getParent() instanceof ViewGroup){
+   ViewGroup actions=(ViewGroup)save.getParent();actions.setPadding(dp(v,16),dp(v,8),dp(v,16),dp(v,16));
   }
   Motion.enter(v,0,dp(v,12),0);return dialog;
  }
