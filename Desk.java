@@ -80,7 +80,7 @@ final class Desk {
         nav.setPadding(d(6),d(4),d(6),d(4));
         strip=nav;rail=new Motion.Rail(a,previous,a.tab,nav);nav.setBackground(rail);
         nav.setOutlineProvider(new ViewOutlineProvider(){public void getOutline(View view,Outline outline){outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),d(32));}});
-        nav.setElevation(d(5));
+        nav.setElevation(d(2));
         String[] names={"待办","锁机","统计"};
         for(int i=0;i<3;i++){
             int pos=i;boolean selected=a.tab==i;
@@ -97,7 +97,7 @@ final class Desk {
             };
             item.addView(icon,d(21),d(21));
             TextView t=text(item,names[i],12,col);t.setPadding(0,d(1),0,0);t.setGravity(17);
-            if(selected){t.setTypeface(Typeface.DEFAULT_BOLD);}
+            if(selected){t.setTypeface(Song.font(a,true));}
             item.setOnClickListener(v->{if(pos!=a.tab){a.tab=pos;a.draw();}});a.bounce(item);item.setContentDescription(names[i]);
         }
         return Appearance.wrap(a,nav);
@@ -116,7 +116,7 @@ final class Desk {
         for(int k=0;k<3;k++){
             LinearLayout item=(LinearLayout)strip.getChildAt(k);boolean on=k==a.tab;
             item.setSelected(on);item.getChildAt(0).invalidate();TextView label=(TextView)item.getChildAt(1);
-            label.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);label.setTextColor(on?blue:gray);
+            label.setTypeface(on?Song.font(a,true):Song.font(a,false));label.setTextColor(on?blue:gray);
         }
         ScrollView sc=scrollOf(content);int target=offsets[a.tab];if(sc!=null&&target>0)sc.post(()->sc.scrollTo(0,target));
         previous=a.tab;
@@ -135,7 +135,7 @@ final class Desk {
         int width=a.getResources().getConfiguration().screenWidthDp;
         int margin=d(Math.max(width>=780?40:15,(width-1050)/2));
         LinearLayout header=a.row(page);header.setPadding(margin,d(15),margin,d(10));
-        TextView title=text(header,a.tab==0?"待办":"专注统计",26,ink);title.setTypeface(Typeface.DEFAULT_BOLD);a.flex(title,-2);
+        TextView title=text(header,a.tab==0?"待办":"专注统计",26,ink);title.setTypeface(Song.font(a,true));a.flex(title,-2);
         if(a.tab==2)action(header,"外观",()->Appearance.choose(a));
         boolean pending=a.p.getBoolean("daily",false)||Schedule.seconds(a.p)>0;
         if(a.tab==0){
@@ -178,7 +178,7 @@ final class Desk {
                 int source=order.get(i);View tile=tile(source,tasks.optJSONObject(source),completedToday);
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,d((wide?136:116)+Math.max(0,(int)((a.getResources().getConfiguration().fontScale-1)*76))),1);
                 lp.setMargins(d(wide&&i%2==1?9:0),0,d(wide&&i%2==0?9:0),d(15));
-                r.addView(tile,lp);if(previous!=0&&i<8)Motion.enter(tile,0,d(12),i*19);
+                r.addView(tile,lp);if(previous<0&&i<6)Motion.enter(tile,0,d(7),i*16);
                 if(wide&&i==order.size()-1&&i%2==0){
                     View empty=new View(a);LinearLayout.LayoutParams blank=new LinearLayout.LayoutParams(0,1,1);blank.leftMargin=d(9);r.addView(empty,blank);
                 }
@@ -195,7 +195,15 @@ final class Desk {
         TextView t=text(left,name,20,Color.WHITE);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setShadowLayer(3,0,1,0x66112031);
         if(done)t.setPaintFlags(t.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
         int count=completedToday.getOrDefault(name,0);
-        TextView caption=text(left,Plans.caption(task)+(count>0?"     今日 "+count+" 次":""),14,0xfff1f5f9);caption.setMaxLines(2);
+        TextView caption=text(left,Plans.caption(task)+(count>0?"     今日 "+count+" 次":""),14,0xfff1f5f9);caption.setMaxLines(2);caption.setEllipsize(TextUtils.TruncateAt.END);
+        if(task.optInt("kind")!=0){
+            int unit=task.optInt("unit");float actual=unit==2?task.optInt("hits"):task.optLong("seconds")/(unit==1?3600f:60f);
+            float ratio=Math.max(0f,Math.min(1f,actual/Math.max(1,task.optInt("amount"))));
+            FrameLayout track=new FrameLayout(a);track.setBackground(a.bg(0x40ffffff));track.setContentDescription("进度 "+Math.round(ratio*100)+"%");
+            View fill=new View(a);fill.setBackground(a.bg(0xedffffff));fill.setPivotX(0);fill.setScaleX(ratio);track.addView(fill,-1,-1);
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,d(4));params.setMargins(d(8),d(4),d(16),0);left.addView(track,params);
+            if(previous<0&&Motion.enabled()){fill.setScaleX(0);fill.animate().scaleX(ratio).setDuration(330).setInterpolator(Motion.ease).start();}
+        }
         left.setContentDescription(name+"，"+min+" 分钟，"+(done?"已完成，":"")+"点按编辑");left.setOnClickListener(v->editor(i));card.setOnLongClickListener(v->{editor(i);return true;});
         left.setOnLongClickListener(v->{editor(i);return true;});
         TextView start=action(card,done?"恢复":task.optInt("mode")==2?"打卡":a.p.contains("watch_"+task.optString("id"))?"计时中":"开始",()->{

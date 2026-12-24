@@ -16,31 +16,39 @@ final class Plans {
  Plans(Desk d,JSONObject old){this.d=d;a=d.a;this.old=old;kind=old.optInt("kind");mode=old.optInt("mode");unit=old.optInt("unit");period=old.optInt("period");due=old.optString("due",LocalDate.now().plusDays(7).toString());}
  void options(LinearLayout box,String[] labels,int current,java.util.function.IntConsumer change){
   LinearLayout line=a.row(box);TextView[] cells=new TextView[labels.length];
-  int[] chosen={current};android.animation.ValueAnimator[] running={null};
+  int[] chosen={current};float[] position={current};android.animation.ValueAnimator[] running={null};
+  line.setBackground(new android.graphics.drawable.Drawable(){
+   final android.graphics.Paint pen=new android.graphics.Paint(3);
+   public void draw(android.graphics.Canvas canvas){
+    int w=getBounds().width(),h=getBounds().height(),pad=a.dp(4);if(w<=0||h<=0)return;
+    pen.setColor(d.night?0xff182939:0xffe9f0f7);canvas.drawRoundRect(0,0,w,h,h/2f,h/2f,pen);
+    float slot=w/(float)labels.length,x=slot*(line.getLayoutDirection()==1?labels.length-1-position[0]:position[0]);
+    pen.setColor(d.night?0xff345571:0xffc4def7);canvas.drawRoundRect(x+pad,pad,x+slot-pad,h-pad,h/2f,h/2f,pen);
+   }
+   public void setAlpha(int alpha){}public void setColorFilter(android.graphics.ColorFilter f){}public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+  });
+  java.util.function.IntConsumer select=k->{for(int n=0;n<cells.length;n++){
+   TextView t=cells[n];t.setSelected(n==k);t.setTextColor(n==k?(d.night?0xffffffff:0xff113e68):d.gray);
+  }};
   for(int i=0;i<labels.length;i++){
    int k=i;TextView t=cells[i]=d.action(line,labels[i],()->{
     if(chosen[0]==k)return;
-    chosen[0]=k;if(running[0]!=null)running[0].cancel();
-    int[] bg=new int[cells.length],fg=new int[cells.length];
-    for(int n=0;n<cells.length;n++){
-     TextView c=cells[n];c.setSelected(n==k);fg[n]=c.getCurrentTextColor();
-     bg[n]=((android.graphics.drawable.GradientDrawable)c.getBackground()).getColor().getDefaultColor();
-    }
-    android.animation.ArgbEvaluator colors=new android.animation.ArgbEvaluator();
-    java.util.function.Consumer<Float> paint=f->{for(int n=0;n<cells.length;n++){
-     boolean on=n==k;TextView c=cells[n];
-     ((android.graphics.drawable.GradientDrawable)c.getBackground()).setColor((Integer)colors.evaluate(f,bg[n],on?0xff24649e:d.night?0xff23384b:0xffe6eff8));
-     c.setTextColor((Integer)colors.evaluate(f,fg[n],on?0xffffffff:d.ink));
-    }};
+    chosen[0]=k;if(running[0]!=null)running[0].cancel();select.accept(k);
     if(Motion.enabled()){
-     android.animation.ValueAnimator anim=running[0]=android.animation.ValueAnimator.ofFloat(0,1);
-     anim.setDuration(165);anim.setInterpolator(Motion.ease);anim.addUpdateListener(v->paint.accept((Float)v.getAnimatedValue()));anim.start();
-    }else paint.accept(1f);
+     android.animation.ValueAnimator anim=running[0]=android.animation.ValueAnimator.ofFloat(position[0],k);
+     anim.setDuration(190);anim.setInterpolator(Motion.ease);
+     anim.addUpdateListener(v->{position[0]=(Float)v.getAnimatedValue();line.invalidate();});anim.start();
+    }else{position[0]=k;line.invalidate();}
     change.accept(k);
    });
-   t.setSelected(i==current);t.setTextColor(i==current?0xffffffff:d.ink);t.setBackground(a.bg(i==current?0xff24649e:d.night?0xff23384b:0xffe6eff8));
-   t.setPadding(0,0,0,0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,a.dp(48),1);lp.setMargins(a.dp(2),a.dp(4),a.dp(2),a.dp(4));t.setLayoutParams(lp);
+   t.setBackground(null);t.setPadding(0,0,0,0);t.setMinWidth(0);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);
+   t.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
   }
+  select.accept(current);line.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   public void onViewAttachedToWindow(View v){}
+   public void onViewDetachedFromWindow(View v){if(running[0]!=null)running[0].cancel();position[0]=chosen[0];}
+  });
+  line.setPadding(0,a.dp(3),0,a.dp(3));
  }
  static void transition(LinearLayout box){
   if(!box.isLaidOut()||!box.isAttachedToWindow())return;
@@ -48,7 +56,7 @@ final class Plans {
   if(!Motion.enabled())return;
   android.transition.TransitionSet set=new android.transition.TransitionSet();
   set.addTransition(new android.transition.ChangeBounds()).addTransition(new android.transition.Fade());
-  set.setDuration(205);set.setInterpolator(Motion.ease);
+  set.setDuration(185);set.setInterpolator(Motion.ease);
   android.transition.TransitionManager.beginDelayedTransition(box,set);
  }
  EditText field(LinearLayout box,String label,String key,String def){d.text(box,label,14,d.gray);EditText e=new EditText(a);e.setSingleLine();if(!key.equals("note"))e.setInputType(2);e.setText(old.optString(key,def));e.setSelectAllOnFocus(true);box.addView(e,-1,a.dp(48));return e;}

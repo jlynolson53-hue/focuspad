@@ -62,14 +62,14 @@ public class Main extends Activity {
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
  GradientDrawable bg(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(18));return d;}
  TextView label(LinearLayout l,String s,int size,int color){
-  TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(darkPanel&&(color==ink||color==green)?0xfff0f6fb:darkPanel&&color==muted?0xffcddce6:color);v.setPadding(dp(8),dp(6),dp(8),dp(6));l.addView(v);return v;
+  TextView v=new TextView(this);Song.apply(v);v.setText(s);v.setTextSize(size);v.setTextColor(darkPanel&&(color==ink||color==green)?0xfff0f6fb:darkPanel&&color==muted?0xffcddce6:color);v.setPadding(dp(8),dp(6),dp(8),dp(6));l.addView(v);return v;
  }
  TextView button(LinearLayout l,String s,boolean dark,Runnable r){
   TextView v=label(l,s,16,dark?Color.WHITE:green);v.setGravity(17);v.setMinHeight(dp(50));v.setBackground(bg(dark?green:subtleFill));v.setOnClickListener(x->r.run());
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(3),dp(4),dp(3),dp(4));l.updateViewLayout(v,lp);bounce(v);return v;
  }
  void toggle(LinearLayout l,String key,String name,boolean def){
-  Switch sw=new Switch(this);sw.setText(name);GradientDrawable track=Frost.shape(sw,18,-1,-1),thumb=Frost.shape(sw,14,-1,-1);track.setSize(dp(50),dp(30));thumb.setSize(dp(26),dp(26));sw.setTrackDrawable(track);sw.setThumbDrawable(thumb);sw.setSwitchMinWidth(dp(52));sw.setTextColor(link);sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0x9964d5c1:0x8812635d,darkPanel?0x60ffffff:0x40102122}));sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0xffa1e9da:green,0xfff1f5f5}));sw.setTextSize(16);sw.setMinHeight(dp(48));sw.setChecked(p.getBoolean(key,def));l.addView(sw);
+  Switch sw=new Switch(this);Song.apply(sw);sw.setText(name);GradientDrawable track=Frost.shape(sw,18,-1,-1),thumb=Frost.shape(sw,14,-1,-1);track.setSize(dp(50),dp(30));thumb.setSize(dp(26),dp(26));sw.setTrackDrawable(track);sw.setThumbDrawable(thumb);sw.setSwitchMinWidth(dp(52));sw.setTextColor(link);sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0x9964d5c1:0x8812635d,darkPanel?0x60ffffff:0x40102122}));sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{darkPanel?0xffa1e9da:green,0xfff1f5f5}));sw.setTextSize(16);sw.setMinHeight(dp(48));sw.setChecked(p.getBoolean(key,def));l.addView(sw);
   sw.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean(key,on).apply();if(Managed.SOLO.equals(key))draw();else update();});
  }
  String time(int n){return String.format(Locale.ROOT,"%02d:%02d",n/60,n%60);}
@@ -78,7 +78,7 @@ public class Main extends Activity {
   gap(l,10); View v=new View(this);v.setBackgroundColor(darkPanel?0x33ffffff:0x22153430);l.addView(v,-1,dp(1));gap(l,10);
  }
  void section(String text){
-  TextView t=label(body,text,14,muted);t.setPadding(dp(4),0,0,dp(8));t.setTypeface(Typeface.DEFAULT_BOLD);
+  TextView t=label(body,text,14,muted);t.setPadding(dp(4),0,0,dp(8));t.setTypeface(Song.font(this,true));
  }
  final int[] presets={1,25,45,90,-1};
  final TextView[] picks=new TextView[presets.length];
@@ -93,7 +93,7 @@ public class Main extends Activity {
    int n=presets[i];TextView v=picks[i];boolean on=n<0?custom:n==minutes;
    if(n<0)v.setText(custom?minutes+" ✎":"自定义");
    if(v.getBackground() instanceof GradientDrawable && v.isSelected()==on)continue;
-   v.setSelected(on);v.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
+   v.setSelected(on);v.setTypeface(on?Song.font(this,true):Song.font(this,false));
    v.setTextColor(darkPanel?0xfff0f6fb:on?green:ink);
    GradientDrawable b=bg(on?darkPanel?0x55ade9de:0xcaffffff:subtleFill);
    b.setCornerRadius(dp(13));b.setStroke(dp(1),on?accent:0x00ffffff);v.setBackground(b);
@@ -121,7 +121,7 @@ public class Main extends Activity {
   LinearLayout r=row(l);r.setBackground(bg(darkPanel?0x35091322:0x14124342));r.setPadding(dp(3),dp(3),dp(3),dp(3));
   for(int i=0;i<names.length;i++){
    int j=i; TextView v=label(r,names[i],15,i==which?Color.WHITE:ink);
-   if(i==which){v.setBackground(bg(darkPanel?0x56ffffff:0xeaffffff));v.setTextColor(link);v.setTypeface(Typeface.DEFAULT_BOLD);v.setElevation(dp(1));}bounce(v);v.setGravity(17);flex(v,dp(44));v.setOnClickListener(x->action.accept(j));
+   if(i==which){v.setBackground(bg(darkPanel?0x56ffffff:0xeaffffff));v.setTextColor(link);v.setTypeface(Song.font(this,true));v.setElevation(dp(1));}bounce(v);v.setGravity(17);flex(v,dp(44));v.setOnClickListener(x->action.accept(j));
   }
  }
  class Lake extends Drawable{
@@ -245,7 +245,7 @@ public class Main extends Activity {
   LinearLayout scene=new LinearLayout(this);scene.setOrientation(1);scene.setGravity(1);
   root.addView(scene,new LinearLayout.LayoutParams(wide?0:-1,wide?-1:dp(compact?252:422),wide?1:0));
   gap(scene,wide?72:compact?8:34);
-  title=label(scene,"",wide?84:compact?38:48,foreground);title.setTypeface(Typeface.create("sans-serif-light",0));title.setGravity(17);title.setIncludeFontPadding(false);
+  title=label(scene,"",wide?84:compact?38:48,foreground);title.setTypeface(Song.font(this,false));title.setGravity(17);title.setIncludeFontPadding(false);
   detail=label(scene,"",15,foreground);detail.setGravity(17);
   dial=wasRunning?new Motion.Dial(this,foreground):null;
   scene.addView(dial==null?new View(this):dial,new LinearLayout.LayoutParams(-1,0,1));
@@ -255,7 +255,7 @@ public class Main extends Activity {
    else confirm(repeat?0:minutes);
   });
   if(solo)scene.removeView(go);
-  go.setTextColor(dim?Color.WHITE:ink);go.setBackground(new Glass(backdrop,go,true));go.setTypeface(Typeface.DEFAULT_BOLD);
+  go.setTextColor(dim?Color.WHITE:ink);go.setBackground(new Glass(backdrop,go,true));go.setTypeface(Song.font(this,true));
   go.setLayoutParams(new LinearLayout.LayoutParams(dp(256),dp(54)));if(!solo)Appearance.chip(go,27,dim?0x99173347:0x99ffffff);gap(scene,wide?20:compact?10:20);
   body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout.LayoutParams panel=new LinearLayout.LayoutParams(wide?0:-1,wide?-1:-2,wide?1.03f:0);
@@ -265,14 +265,14 @@ public class Main extends Activity {
   int delay=p.getInt("delay",0);
   if(active) {
    TextView heading=label(body,p.contains("journalStart")?p.getString("taskName","待办"):wasRunning?(sleep?"睡眠模式":"专注中"):"等待开始",24,ink);
-   heading.setTypeface(Typeface.DEFAULT_BOLD);heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+   heading.setTypeface(Song.font(this,true));heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
   }else{
    LinearLayout tabs=row(body);
    for(int index=0;index<2;index++){
     boolean each=index==1,selected=each==repeat;
     LinearLayout tab=new LinearLayout(this);tab.setOrientation(1);tab.setGravity(17);
     TextView name=label(tab,each?"每天重复":"单次计时",20,selected?ink:muted);
-    if(selected)name.setTypeface(Typeface.DEFAULT_BOLD);
+    if(selected)name.setTypeface(Song.font(this,true));
     name.setGravity(17);
     View line=new View(this);line.setBackgroundColor(selected?accent:Color.TRANSPARENT);tab.addView(line,dp(32),dp(3));
     tabs.addView(tab,dp(112),dp(56));tabs.addView(new View(this),dp(20),1);
@@ -297,7 +297,7 @@ public class Main extends Activity {
   gap(body,12);
   if(active&&wasRunning)progress();
   if(solo){
-   label(body,"只允许留白",21,ink).setTypeface(Typeface.DEFAULT_BOLD);
+   label(body,"只允许留白",21,ink).setTypeface(Song.font(this,true));
    label(body,"计时结束后自动解锁",16,muted);
    networkInfo=label(body,"",15,green);
    update();return;

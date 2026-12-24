@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.focuspad" android:versionCode="31" android:versionName="1.10.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.focuspad" android:versionCode="32" android:versionName="1.10.0">
 <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="33"/>
 <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
 <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>

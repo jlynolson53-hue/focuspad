@@ -55,7 +55,7 @@ final class Frost extends AlertDialog.Builder {
    s.addState(on?new int[]{android.R.attr.state_checked}:new int[]{},icon);
   }return s;
  }
- static void check(CheckBox b){b.setButtonTintList(null);b.setButtonDrawable(mark(b,false));b.setMinHeight(dp(b,48));}
+ static void check(CheckBox b){Song.apply(b);b.setButtonTintList(null);b.setButtonDrawable(mark(b,false));b.setMinHeight(dp(b,48));}
  static void field(EditText e){
   StateListDrawable s=new StateListDrawable();GradientDrawable g=shape(e,16,night(e)?0xff263e56:0xfaffffff,night(e)?0xff213246:0xf5ffffff);g.setStroke(dp(e,2),BLUE);
   s.addState(new int[]{android.R.attr.state_focused},g);s.addState(new int[]{},shape(e,16,night(e)?0xff101b29:0xcfffffff,night(e)?0xff172536:0x95ffffff));
@@ -72,14 +72,14 @@ final class Frost extends AlertDialog.Builder {
   }else if(v instanceof ViewGroup){ViewGroup p=(ViewGroup)v;for(int i=0;i<p.getChildCount();i++)decorate(p.getChildAt(i));}
   else if(v.getId()==android.R.id.message && v instanceof TextView){TextView t=(TextView)v;t.setTextColor(night(t)?0xffeff6ff:INK);t.setLineSpacing(dp(t,3),1);}
  }
- static void row(ListView l,View v){if(v instanceof TextView){TextView t=(TextView)v;if(t.getTag()==Frost.class)return;t.setTextColor(night(t)?0xffeff6ff:INK);t.setTextSize(16);t.setMinHeight(dp(t,52));if(t instanceof CheckedTextView){CheckedTextView c=(CheckedTextView)t;if(l.getChoiceMode()!=0){c.setCheckMarkTintList(null);c.setCheckMarkDrawable(mark(c,l.getChoiceMode()==1));c.setTag(Frost.class);}}}}
+ static void row(ListView l,View v){Song.apply(v);if(v instanceof TextView){TextView t=(TextView)v;if(t.getTag()==Frost.class)return;t.setTextColor(night(t)?0xffeff6ff:INK);t.setTextSize(16);t.setMinHeight(dp(t,52));if(t instanceof CheckedTextView){CheckedTextView c=(CheckedTextView)t;if(l.getChoiceMode()!=0){c.setCheckMarkTintList(null);c.setCheckMarkDrawable(mark(c,l.getChoiceMode()==1));c.setTag(Frost.class);}}}}
  @Override public AlertDialog show(){
   AlertDialog dialog=create();Window w=dialog.getWindow();w.setWindowAnimations(0);dialog.show();
   View v=w.getDecorView();surface(w);
   int width=v.getResources().getDisplayMetrics().widthPixels;
   if(Build.VERSION.SDK_INT>=30)width=w.getWindowManager().getCurrentWindowMetrics().getBounds().width();
   w.setLayout(Math.min(dp(v,484),width-dp(v,28)),-2);w.setElevation(dp(v,14));
-  decorate(v);
+  decorate(v);Song.apply(v);
   for(int id:new int[]{-1,-2,-3}){
    Button b=dialog.getButton(id);if(b==null||b.getVisibility()!=0)continue;
    boolean primary=id==-1;boolean danger=b.getText().toString().matches(".*(删除|解除|卸载).*" );
@@ -94,13 +94,13 @@ final class Frost extends AlertDialog.Builder {
   if(save!=null && save.getParent() instanceof ViewGroup){
    ViewGroup actions=(ViewGroup)save.getParent();actions.setPadding(dp(v,16),dp(v,8),dp(v,16),dp(v,16));
   }
-  Motion.enter(v,0,dp(v,12),0);return dialog;
+  if(Motion.enabled()){v.setAlpha(.9f);v.setScaleX(.981f);v.setScaleY(.981f);v.animate().alpha(1).scaleX(1).scaleY(1).setInterpolator(Motion.ease).setDuration(185).start();}return dialog;
  }
  static void error(EditText e,String msg){e.requestFocus();e.selectAll();e.announceForAccessibility(msg);notice(e,msg);}
  static void notice(View anchor,String msg){
   View root=anchor.getRootView();if(!(root instanceof ViewGroup)||!root.isAttachedToWindow()){Toast.makeText(anchor.getContext(),msg,Toast.LENGTH_LONG).show();return;}
   ViewGroup host=(ViewGroup)root;TextView old=host.findViewWithTag("focus-notice");if(old!=null)host.removeView(old);
-  TextView t=new TextView(anchor.getContext());t.setTag("focus-notice");t.setText(msg);t.setTextColor(-1);t.setTextSize(15);t.setPadding(dp(t,18),dp(t,12),dp(t,18),dp(t,12));t.setBackground(shape(t,23,0xf025435e,0xf0193146));t.setElevation(dp(t,30));t.setAccessibilityLiveRegion(1);
+  TextView t=new TextView(anchor.getContext());Song.apply(t);t.setTag("focus-notice");t.setText(msg);t.setTextColor(-1);t.setTextSize(15);t.setPadding(dp(t,18),dp(t,12),dp(t,18),dp(t,12));t.setBackground(shape(t,23,0xf025435e,0xf0193146));t.setElevation(dp(t,30));t.setAccessibilityLiveRegion(1);
   FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);lp.setMargins(dp(t,16),dp(t,40),dp(t,16),0);host.addView(t,lp);Motion.enter(t,0,-dp(t,6),0);t.postDelayed(()->host.removeView(t),3500);
  }
  static void time(Main a,String key,int n){

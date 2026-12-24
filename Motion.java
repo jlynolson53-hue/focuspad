@@ -49,7 +49,7 @@ final class Motion {
   final Main a;
   final Paint pen=new Paint(3);
   final int color;
-  Dial(Main a,int color){super(a);this.a=a;this.color=color;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+  Dial(Main a,int color){super(a);this.a=a;this.color=color;pen.setTypeface(Song.font(a,false));setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
   protected void onDraw(Canvas c){
    float w=getWidth(),h=getHeight();if(h<a.dp(45))return;
    float r=Math.min(w*.34f,h*.42f),cx=w*.5f,cy=h*.49f;
