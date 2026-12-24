@@ -80,20 +80,35 @@ public class Main extends Activity {
  void section(String text){
   TextView t=label(body,text,14,muted);t.setPadding(dp(4),0,0,dp(8));t.setTypeface(Typeface.DEFAULT_BOLD);
  }
- void durations(){
-  int[] vals={1,25,45,90,-1};
-  LinearLayout r=row(body);
-  for(int n:vals){
-   boolean custom=minutes!=1&&minutes!=25&&minutes!=45&&minutes!=90;boolean on=n==minutes||n<0&&custom;
-   TextView v=label(r,n<0?(custom?minutes+" ✎":"自定义"):""+n,14,on?green:ink);
-   v.setPadding(0,0,0,0);v.setGravity(17);
+ final int[] presets={1,25,45,90,-1};
+ final TextView[] picks=new TextView[presets.length];
+ void selectMinutes(int value){
+  if(value==minutes)return;
+  minutes=value;p.edit().putInt("lastDuration",value).apply();
+  refreshPicks();update();
+ }
+ void refreshPicks(){
+  boolean custom=minutes!=1&&minutes!=25&&minutes!=45&&minutes!=90;
+  for(int i=0;i<presets.length;i++){
+   int n=presets[i];TextView v=picks[i];boolean on=n<0?custom:n==minutes;
+   if(n<0)v.setText(custom?minutes+" ✎":"自定义");
+   if(v.getBackground() instanceof GradientDrawable && v.isSelected()==on)continue;
+   v.setSelected(on);v.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
+   v.setTextColor(darkPanel?0xfff0f6fb:on?green:ink);
    GradientDrawable b=bg(on?darkPanel?0x55ade9de:0xcaffffff:subtleFill);
    b.setCornerRadius(dp(13));b.setStroke(dp(1),on?accent:0x00ffffff);v.setBackground(b);
-   if(on)v.setTypeface(Typeface.DEFAULT_BOLD);
+  }
+ }
+ void durations(){
+  LinearLayout r=row(body);
+  for(int i=0;i<presets.length;i++){
+   int n=presets[i];TextView v=picks[i]=label(r,n<0?"自定义":""+n,14,ink);
+   v.setPadding(0,0,0,0);v.setGravity(17);
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(46),1);
    lp.setMargins(dp(3),0,dp(3),0);v.setLayoutParams(lp);
-   bounce(v);v.setOnClickListener(x->{if(n<0){chooseDuration();return;}minutes=n;p.edit().putInt("lastDuration",n).apply();draw();});
+   bounce(v);v.setOnClickListener(x->{if(n<0)chooseDuration();else selectMinutes(n);});
   }
+  refreshPicks();
  }
  boolean repeat;
  final int muted=0xff566b68;
@@ -292,7 +307,7 @@ public class Main extends Activity {
    int n=0;
    try{n=Integer.parseInt(input.getText().toString());}catch(Exception ignored){}
    if(n<1||n>720){Frost.error(input,"请输入 1 至 720 之间的整数");return;}
-   minutes=n;p.edit().putInt("lastDuration",n).apply();dialog.dismiss();draw();
+   dialog.dismiss();selectMinutes(n);
   });
   input.requestFocus();
  }
