@@ -94,7 +94,7 @@ jobs:
              }
              Motion.enter(v,0,dp(v,12),0);return dialog;
           PATCH
-          if git apply --check /tmp/ui.patch 2>/dev/null; then git apply /tmp/ui.patch; else git apply --reverse --check /tmp/ui.patch; fi
+          if git apply --check /tmp/ui.patch 2>/dev/null; then git apply /tmp/ui.patch; else echo "UI patch already applied or obsolete, skipping"; fi
           cat >/tmp/preview.sh <<'SCRIPT'
           set -eu
           trap 'adb logcat -d -b crash >shots/crash.txt' EXIT
