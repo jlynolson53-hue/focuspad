@@ -17,17 +17,25 @@ final class Appearance {
    d.dismiss();a.p.edit().putInt("appearance",i).apply();a.recreate();
   }).setNegativeButton("取消",null).show();
  }
- static View wrap(Main a,View nav){
+ static HnVisualEffectLayout material(Context c,int radius){
   try{
-   HnVisualEffectLayout host=new HnVisualEffectLayout(a);
+   HnVisualEffectLayout host=new HnVisualEffectLayout(c);
    HnGlassEffect glass=new HnGlassEffect();
-   glass.setFollowSystemSettings(true);
-   glass.setAdaptToBackground(true);
-   glass.setWidgetSize(HnWidgetSize.SMALL);
-   glass.setSceneType(HnSceneType.GENERAL);
-   host.setVisualEffect(glass);
-   host.setRadius(a.dp(31));
-   host.addView(nav,-1,-1);((Motion.Rail)nav.getBackground()).nativeGlass=true;return host;
-  }catch(RuntimeException|LinkageError e){android.util.Log.d("FocusPad","Glass fallback: "+e.getClass().getSimpleName());return nav;}
+   glass.setFollowSystemSettings(true);glass.setAdaptToBackground(true);
+   glass.setWidgetSize(HnWidgetSize.SMALL);glass.setSceneType(HnSceneType.GENERAL);
+   host.setVisualEffect(glass);host.setRadius(radius);return host;
+  }catch(RuntimeException|LinkageError e){android.util.Log.d("FocusPad","Glass fallback",e);return null;}
+ }
+ static View wrap(Main a,View nav){
+  HnVisualEffectLayout host=material(a,a.dp(31));if(host==null)return nav;
+  host.addView(nav,-1,-1);((Motion.Rail)nav.getBackground()).nativeGlass=true;return host;
+ }
+ static void chip(TextView v,int radius,int tint){
+  if(!(v.getParent() instanceof LinearLayout))return;
+  LinearLayout parent=(LinearLayout)v.getParent();int index=parent.indexOfChild(v);
+  FrameLayout host=material(v.getContext(),Frost.dp(v,radius));if(host==null)return;
+  ViewGroup.LayoutParams lp=v.getLayoutParams();parent.removeView(v);
+  v.setBackground(Frost.shape(v,radius,tint,tint));
+  host.addView(v,-1,lp.height==-2?-2:-1);parent.addView(host,index,lp);
  }
 }

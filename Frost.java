@@ -77,6 +77,11 @@ final class Frost extends AlertDialog.Builder {
    b.setPadding(dp(b,14),0,dp(b,14),0);b.setMinHeight(dp(b,48));
    if(b.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)((ViewGroup.MarginLayoutParams)b.getLayoutParams()).setMarginStart(dp(b,5));
   }
+  ViewGroup panel=dialog.findViewById(android.R.id.content);
+  if(panel instanceof FrameLayout){
+   FrameLayout glass=Appearance.material(panel.getContext(),dp(panel,30));
+   if(glass!=null){glass.setClickable(false);glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);panel.addView(glass,0,new FrameLayout.LayoutParams(-1,-1));}
+  }
   Motion.enter(v,0,dp(v,12),0);return dialog;
  }
  static void error(EditText e,String msg){e.requestFocus();e.selectAll();e.announceForAccessibility(msg);notice(e,msg);}

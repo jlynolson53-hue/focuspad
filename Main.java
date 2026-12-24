@@ -42,12 +42,19 @@ public class Main extends Activity {
  int link,subtle,accent,subtleFill;
  Glass.Surface backdrop;
  void bounce(View view){
-  view.setOnTouchListener((v,e)->{
-   if(!Motion.enabled())return false;int event=e.getActionMasked();
-   if(event==MotionEvent.ACTION_DOWN)v.animate().setStartDelay(0).setInterpolator(Motion.ease).scaleX(.978f).scaleY(.978f).setDuration(75).start();
-   if(event==MotionEvent.ACTION_UP||event==MotionEvent.ACTION_CANCEL)
-    v.animate().setStartDelay(0).scaleX(1).scaleY(1).setDuration(230).setInterpolator(new android.view.animation.OvershootInterpolator(.45f)).start();
-   return false;
+  view.setOnTouchListener(new View.OnTouchListener(){
+   androidx.dynamicanimation.animation.SpringAnimation spring;
+   public boolean onTouch(View v,MotionEvent e){
+    int action=e.getActionMasked();
+    if(!Motion.enabled()){if(spring!=null)spring.cancel();v.setScaleX(1);v.setScaleY(1);return false;}
+    if(action!=0&&action!=1&&action!=3)return false;
+    if(spring==null){
+     spring=new androidx.dynamicanimation.animation.SpringAnimation(v,androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X,1f);
+     spring.addUpdateListener((animation,value,velocity)->v.setScaleY(value));
+    }
+    spring.getSpring().setDampingRatio(action==0?1f:.78f).setStiffness(action==0?950f:540f);
+    spring.animateToFinalPosition(action==0?.967f:1f);return false;
+   }
   });
  }
  int green=0xff15594f,ink=0xff183c37,pale=0xffe2f0e8;
@@ -195,7 +202,7 @@ public class Main extends Activity {
   });
   if(solo)scene.removeView(go);
   go.setTextColor(dim?Color.WHITE:ink);go.setBackground(new Glass(backdrop,go,true));go.setTypeface(Typeface.DEFAULT_BOLD);
-  go.setLayoutParams(new LinearLayout.LayoutParams(dp(256),dp(54)));gap(scene,wide?20:compact?10:20);
+  go.setLayoutParams(new LinearLayout.LayoutParams(dp(256),dp(54)));if(!solo)Appearance.chip(go,27,dim?0x99173347:0x99ffffff);gap(scene,wide?20:compact?10:20);
   body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout.LayoutParams panel=new LinearLayout.LayoutParams(wide?0:-1,wide?-1:-2,wide?1.03f:0);
   int margin=dp(wide?18:12);panel.setMargins(wide?0:margin,wide?margin:0,margin,margin);

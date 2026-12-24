@@ -62,6 +62,9 @@ final class Desk {
         public void setAlpha(int alpha){} public void setColorFilter(ColorFilter f){} public int getOpacity(){return PixelFormat.TRANSLUCENT;}
     }
     int previous=-1;
+    FrameLayout shell;LinearLayout strip;Motion.Rail rail;
+    int[] offsets=new int[3];
+    ScrollView scrollOf(View v){if(v instanceof ScrollView)return (ScrollView)v;if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)if(g.getChildAt(i) instanceof ScrollView)return (ScrollView)g.getChildAt(i);}return null;}
     TextView pauseState;
     void refresh(){
         if(pauseState==null||a.tab!=0)return;
@@ -75,7 +78,7 @@ final class Desk {
     View nav(){
         LinearLayout nav=new LinearLayout(a);nav.setGravity(17);
         nav.setPadding(d(6),d(4),d(6),d(4));
-        GradientDrawable bg=a.bg(0xf6ffffff);bg.setCornerRadius(d(32));bg.setStroke(2,0xaaffffff);nav.setBackground(new Motion.Rail(a,previous,a.tab,nav));
+        strip=nav;rail=new Motion.Rail(a,previous,a.tab,nav);nav.setBackground(rail);
         nav.setOutlineProvider(new ViewOutlineProvider(){public void getOutline(View view,Outline outline){outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),d(32));}});
         nav.setElevation(d(5));
         String[] names={"待办","锁机","统计"};
@@ -86,7 +89,7 @@ final class Desk {
             View icon=new View(a){
                 protected void onDraw(Canvas c){
                     super.onDraw(c);c.scale(getWidth()/24f,getHeight()/24f);
-                    Paint p=new Paint(3);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(col);
+                    Paint p=new Paint(3);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(pos==a.tab?blue:gray);
                     if(pos==0){for(int k=0;k<3;k++){c.drawLine(8,5+7*k,20,5+7*k,p);c.drawPoint(3,5+7*k,p);}}
                     else if(pos==1){c.drawRoundRect(4,10,20,21,3,3,p);c.drawArc(7,2,17,16,180,180,false,p);c.drawLine(12,14,12,16,p);}
                     else {p.setStrokeWidth(3);c.drawLine(5,11,5,20,p);c.drawLine(12,4,12,20,p);c.drawLine(19,8,19,20,p);}
@@ -100,16 +103,26 @@ final class Desk {
         return Appearance.wrap(a,nav);
     }
     void attach(View content){
-        FrameLayout root=new FrameLayout(a);
-        root.addView(content,-1,-1);
-        int w=Math.min(a.getResources().getConfiguration().screenWidthDp-40,392);
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(d(w),d(62),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        lp.bottomMargin=d(12);root.addView(nav(),lp);a.setContentView(root);
-        if(previous>=0&&previous!=a.tab)Motion.enter(content,d(previous<a.tab?18:-18),0,0);
+        if(shell==null||shell.getParent()==null){
+            shell=new FrameLayout(a);shell.addView(content,-1,-1);
+            int w=Math.min(a.getResources().getConfiguration().screenWidthDp-40,392);
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(d(w),d(62),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+            lp.bottomMargin=d(12);shell.addView(nav(),lp);a.setContentView(shell);
+        }else{
+            ScrollView old=scrollOf(shell.getChildAt(0));if(old!=null&&previous>=0)offsets[previous]=old.getScrollY();
+            shell.removeViewAt(0);shell.addView(content,0,new FrameLayout.LayoutParams(-1,-1));
+            if(previous!=a.tab){rail.move(a.tab);Motion.enter(content,d(previous<a.tab?16:-16),0,0);}
+        }
+        for(int k=0;k<3;k++){
+            LinearLayout item=(LinearLayout)strip.getChildAt(k);boolean on=k==a.tab;
+            item.setSelected(on);item.getChildAt(0).invalidate();TextView label=(TextView)item.getChildAt(1);
+            label.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);label.setTextColor(on?blue:gray);
+        }
+        ScrollView sc=scrollOf(content);int target=offsets[a.tab];if(sc!=null&&target>0)sc.post(()->sc.scrollTo(0,target));
         previous=a.tab;
     }
     TextView action(LinearLayout row,String s,Runnable r){
-        TextView v=text(row,s,15,blue);v.setGravity(17);v.setMinHeight(d(46));v.setMinWidth(d(54));
+        TextView v=text(row,s,15,blue);v.setGravity(17);v.setMinHeight(d(48));v.setMinWidth(d(54));
         v.setBackground(a.bg(night?0xbd29394b:0xc8ffffff));v.setPadding(d(15),0,d(15),0);v.setOnClickListener(x->r.run());a.bounce(v);
         v.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));return v;
     }
@@ -132,15 +145,17 @@ final class Desk {
             header.addView(new View(a),d(10),1);
             TextView plus=action(header,"＋",()->editor(-1));plus.setTextSize(24);plus.setContentDescription("添加待办");
         }
+        for(int k=header.getChildCount()-1;k>0;k--){View child=header.getChildAt(k);if(child instanceof TextView){TextView b=(TextView)child;boolean plus="＋".contentEquals(b.getText());if(plus){b.setPadding(0,0,0,0);b.setMinWidth(0);b.setLayoutParams(new LinearLayout.LayoutParams(d(48),d(48)));}Appearance.chip(b,24,night?0x80223245:0x70ffffff);}}
         ScrollView sc=new ScrollView(a);page.addView(sc,-1,-1);
         LinearLayout list=col();a.body=list;list.setPadding(margin,d(8),margin,d(100));sc.addView(list);
         if(a.tab==0){
+            HashMap<String,Integer> completedToday=new HashMap<>();
             JSONArray logs=j.data("logs");int seconds=0,finished=0;
             String today=Journal.day(System.currentTimeMillis());
             for(int i=0;i<logs.length();i++){
                 JSONObject row=logs.optJSONObject(i);
                 if(row!=null&&today.equals(row.optString("day"))){
-                    seconds+=row.optInt("seconds");if(row.optBoolean("complete"))finished++;
+                    seconds+=row.optInt("seconds");if(row.optBoolean("complete")){finished++;String key=row.optString("name");completedToday.put(key,completedToday.getOrDefault(key,0)+1);}
                 }
             }
             LinearLayout summary=a.row(list);
@@ -153,12 +168,14 @@ final class Desk {
             LinearLayout.LayoutParams state=new LinearLayout.LayoutParams(-1,d(50));state.bottomMargin=d(14);
             pauseState.setLayoutParams(state);refresh();
             JSONArray tasks=j.data("tasks");
-            boolean wide=width>=900;
+            boolean wide=width>=760 && a.getResources().getConfiguration().fontScale<=1.3f;
+            ArrayList<Integer> order=new ArrayList<>();
+            for(boolean completed:new boolean[]{false,true})for(int k=0;k<tasks.length();k++)if(tasks.optJSONObject(k).optBoolean("done")==completed)order.add(k);
             LinearLayout r=null;
             for(int i=0;i<tasks.length();i++){
                 if(!wide||i%2==0){r=a.row(list);r.setGravity(Gravity.TOP);}
-                View tile=tile(i,tasks.optJSONObject(i));
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,d(wide?148:110),1);
+                int source=order.get(i);View tile=tile(source,tasks.optJSONObject(source),completedToday);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,d((wide?136:116)+Math.max(0,(int)((a.getResources().getConfiguration().fontScale-1)*76))),1);
                 lp.setMargins(d(wide&&i%2==1?9:0),0,d(wide&&i%2==0?9:0),d(15));
                 r.addView(tile,lp);if(previous!=0&&i<8)Motion.enter(tile,0,d(12),i*19);
                 if(wide&&i==tasks.length()-1&&i%2==0){
@@ -169,23 +186,22 @@ final class Desk {
         }else stats(list);
         attach(page);
     }
-    View tile(int i,JSONObject task){
+    View tile(int i,JSONObject task,Map<String,Integer> completedToday){
         LinearLayout card=new LinearLayout(a);card.setGravity(16);card.setPadding(d(10),0,d(14),0);card.setBackground(new Cover(task.optInt("color")));
         LinearLayout left=col();left.setGravity(Gravity.CENTER_VERTICAL);card.addView(left);a.flex(left,-1);
         String name=task.optString("name");int min=task.optInt("min");boolean done=task.optBoolean("done");
-        TextView t=text(left,name,20,Color.WHITE);t.setMaxLines(1);t.setEllipsize(TextUtils.TruncateAt.END);t.setShadowLayer(3,0,1,0x66112031);
+        TextView t=text(left,name,20,Color.WHITE);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setShadowLayer(3,0,1,0x66112031);
         if(done)t.setPaintFlags(t.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
-        String today=Journal.day(System.currentTimeMillis());int count=0;
-        JSONArray logs=j.data("logs");
-        for(int k=0;k<logs.length();k++){JSONObject log=logs.optJSONObject(k);if(today.equals(log.optString("day"))&&name.equals(log.optString("name"))&&log.optBoolean("complete"))count++;}
+        int count=completedToday.getOrDefault(name,0);
         TextView caption=text(left,min+" 分钟"+(count>0?"     今日 "+count+" 次":""),14,0xfff1f5f9);caption.setMaxLines(1);
-        left.setOnClickListener(v->editor(i));card.setOnLongClickListener(v->{editor(i);return true;});
+        left.setContentDescription(name+"，"+min+" 分钟，"+(done?"已完成，":"")+"点按编辑");left.setOnClickListener(v->editor(i));card.setOnLongClickListener(v->{editor(i);return true;});
         left.setOnLongClickListener(v->{editor(i);return true;});
         TextView start=action(card,done?"恢复":"开始",()->{
             if(done){j.save(i,Journal.entry(name,min,task.optInt("color"),false));show();return;}
             a.startTask(name,min);
         });
-        start.setTextColor(Color.WHITE);start.setMinWidth(d(82));GradientDrawable chip=a.bg(0x40132235);chip.setStroke(d(1),0x75ffffff);chip.setCornerRadius(d(24));start.setBackground(chip);
+        start.setContentDescription((done?"恢复待办":"开始专注")+name+"，"+min+" 分钟");start.setTextColor(Color.WHITE);start.setMinWidth(d(82));GradientDrawable chip=a.bg(0x82132235);chip.setStroke(d(1),0x75ffffff);chip.setCornerRadius(d(24));start.setBackground(chip);
+        Appearance.chip(start,24,0x83122438);
         return card;
     }
     void strict(){
@@ -222,10 +238,34 @@ final class Desk {
         EditText minutes=new EditText(a);minutes.setSingleLine(true);minutes.setInputType(InputType.TYPE_CLASS_NUMBER);minutes.setGravity(17);
         minutes.setText(""+old.optInt("min"));minutes.setSelectAllOnFocus(true);r.addView(minutes);a.flex(minutes,d(56));
         text(r,"分钟",16,ink).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+        LinearLayout shortcuts=a.row(content);
+        TextView[] choices=new TextView[4];int[] lengths={15,25,45,60};
+        for(int k=0;k<4;k++){
+            final int m=lengths[k];TextView choice=action(shortcuts,""+m,()->{minutes.setText(""+m);minutes.setSelection(minutes.length());});
+            choices[k]=choice;choice.setPadding(0,0,0,0);choice.setMinWidth(0);choice.setContentDescription(m+" 分钟");
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,d(48),1);params.setMargins(d(3),0,d(3),0);choice.setLayoutParams(params);
+        }
+        for(TextView choice:choices)choice.setOnTouchListener((v,event)->{
+            int action=event.getActionMasked();if(action==MotionEvent.ACTION_CANCEL)return true;
+            float x=v.getLeft()+event.getX();
+            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_MOVE){
+                for(TextView target:choices)if(x>=target.getLeft()&&x<target.getRight()&&!target.isSelected()){
+                    target.performClick();target.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);break;
+                }
+            }
+            return true;
+        });
+        Runnable update=()->{for(int k=0;k<4;k++){
+            boolean active=minutes.getText().toString().equals(""+lengths[k]);TextView c=choices[k];c.setSelected(active);
+            c.setTextColor(active?Color.WHITE:blue);c.setBackground(a.bg(active?0xff175ca3:night?0xff25384b:0xffe5eef9));
+        }};
+        minutes.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int i,int n,int j){}public void onTextChanged(CharSequence s,int i,int n,int j){}public void afterTextChanged(Editable e){update.run();}});update.run();
         CheckBox done=new CheckBox(a);done.setText("已完成");done.setChecked(old.optBoolean("done"));if(index>=0)content.addView(done);
-        AlertDialog.Builder builder=new Frost(a).setTitle(index<0?"添加待办":"编辑待办").setView(content).setNegativeButton("取消",null).setPositiveButton("保存",null);
-        if(index>=0)builder.setNeutralButton("删除",(v,i)->new Frost(a).setTitle("删除这条待办？").setMessage("已记录的专注时长将保留。").setNegativeButton("取消",null).setPositiveButton("删除",(x,y)->{j.save(index,null);show();}).show());
+        ScrollView form=new ScrollView(a);form.addView(content);
+        AlertDialog.Builder builder=new Frost(a).setTitle(index<0?"添加待办":"编辑待办").setView(form).setNegativeButton("取消",null).setPositiveButton("保存",null);
+        if(index>=0)builder.setNeutralButton("删除",null);
         AlertDialog popup=builder.show();
+        if(index>=0)popup.getButton(-3).setOnClickListener(v->new Frost(a).setTitle("删除「"+old.optString("name")+"」？").setMessage("已记录的专注时长将保留。").setNegativeButton("取消",null).setPositiveButton("删除",(x,y)->{j.save(index,null);popup.dismiss();show();}).show());
         minutes.setContentDescription("专注时长，分钟");
         ((LinearLayout.LayoutParams)minutes.getLayoutParams()).setMargins(d(12),d(12),d(12),d(8));
         popup.getButton(-1).setOnClickListener(v->{
@@ -254,14 +294,20 @@ final class Desk {
             LinearLayout col=col();col.setGravity(17);chart.addView(col);a.flex(col,-2);
             text(col,""+totals[i]/60,12,ink).setGravity(17);
             View bar=new View(a);bar.setBackground(a.bg(i==6?blue:night?0xff507694:0xffadcadc));col.addView(bar,d(16),d(3+100*totals[i]/max));
+            final String dateKey=keys[i];final int duration=totals[i];
+            col.setContentDescription(dateKey+"，专注"+duration/60+"分钟，查看详情");
+            col.setOnClickListener(v->{StringBuilder details=new StringBuilder();
+                for(int j=logs.length()-1;j>=0;j--){JSONObject entry=logs.optJSONObject(j);if(entry!=null&&dateKey.equals(entry.optString("day")))details.append(entry.optString("name")).append(" · ").append(entry.optInt("seconds")/60).append(" 分 ").append(entry.optInt("seconds")%60).append(" 秒").append(entry.optBoolean("complete")?" 完成":" 中断").append("\n");}
+                new Frost(a).setTitle(dateKey+" · "+duration/60+" 分钟").setMessage(details.length()==0?"当天没有专注记录":details.toString()).setPositiveButton("关闭",null).show();});
+            if(Motion.enabled()){bar.setPivotY(d(3+100*totals[i]/max));bar.setScaleY(.15f);bar.animate().scaleY(1).setDuration(340).setStartDelay(i*25).setInterpolator(Motion.ease).start();}
             TextView day=text(col,i==6?"今天":keys[i].substring(5).replace("-","/"),12,gray);day.setPadding(0,d(8),0,d(12));day.setGravity(17);
         }
         a.gap(list,18);text(list,"最近记录",18,ink);
         if(logs.length()==0)text(list,"完成一次待办计时后，记录会出现在这里。",14,gray);
         for(int i=logs.length()-1;i>=Math.max(0,logs.length()-30);i--){
             JSONObject log=logs.optJSONObject(i);LinearLayout line=a.row(list);
-            TextView t=text(line,log.optString("name"),16,ink);t.setMaxLines(1);t.setEllipsize(TextUtils.TruncateAt.END);a.flex(t,-2);
-            text(line,log.optString("day").substring(5)+"   "+log.optInt("seconds")/60+"分"+log.optInt("seconds")%60+"秒"+(log.optBoolean("complete")?"  完成":"  中断"),13,gray).setLayoutParams(new LinearLayout.LayoutParams(-2,d(46)));
+            TextView t=text(line,log.optString("name"),16,ink);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);a.flex(t,-2);
+            text(line,log.optString("day").substring(5)+"   "+log.optInt("seconds")/60+"分"+log.optInt("seconds")%60+"秒"+(log.optBoolean("complete")?"  完成":"  中断"),13,gray).setLayoutParams(new LinearLayout.LayoutParams(-2,d(48)));
         }
     }
 }

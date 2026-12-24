@@ -1,5 +1,6 @@
 package local.focuspad;
 import android.animation.*;
+import androidx.dynamicanimation.animation.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
 import android.view.*;
@@ -22,19 +23,22 @@ final class Motion {
   final int pad;boolean nativeGlass;final boolean night;
   Rail(Main a,int from,int to,View host){
    night=Appearance.dark(a);pad=a.dp(6);pos=to;
-   if(from<0||from==to||!enabled())return;
-   pos=from;
-   host.post(()->{
-    if(!host.isAttachedToWindow())return;
-    ValueAnimator v=ValueAnimator.ofFloat(from,to);
-    v.setDuration(330);v.setInterpolator(ease);
-    v.addUpdateListener(anim->{pos=(float)anim.getAnimatedValue();invalidateSelf();});v.start();
-   });
+  }
+  SpringAnimation slide;
+  void move(int target){
+   if(!enabled()){if(slide!=null)slide.cancel();pos=target;invalidateSelf();return;}
+   if(slide==null){
+    slide=new SpringAnimation(new FloatValueHolder(pos));
+    slide.setMinimumVisibleChange(.001f);
+    slide.setSpring(new SpringForce(target).setDampingRatio(.86f).setStiffness(420f));
+    slide.addUpdateListener((anim,value,velocity)->{pos=value;invalidateSelf();});
+   }
+   slide.animateToFinalPosition(target);
   }
   public void draw(Canvas c){
    float w=getBounds().width(),h=getBounds().height(),r=h*.5f;
    if(!nativeGlass){paint.setColor(night?0xf01c2939:0xdfffffff);c.drawRoundRect(0,0,w,h,r,r,paint);}
-   float slot=(w-2*pad)/3,x=pad+pos*slot;
+   float slot=(w-2*pad)/3,x=pad+Math.max(0,Math.min(2,pos))*slot;
    float stretch=(float)Math.abs(Math.sin(pos*Math.PI))*pad;
    paint.setColor(night?0xe1365069:0xd2c9e6fc);c.drawRoundRect(x-stretch,pad*.7f,x+slot+stretch,h-pad*.7f,r,r,paint);
    if(!nativeGlass){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,pad/7f));paint.setColor(night?0x38ffffff:0xeaffffff);c.drawRoundRect(1,1,w-1,h-1,r,r,paint);paint.setStyle(Paint.Style.FILL);}
