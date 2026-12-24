@@ -1,0 +1,151 @@
+name: FocusPad UI Preview
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ui-preview.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android platform and build-tools
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" "platforms;android-33" "build-tools;34.0.0" >/dev/null
+
+      - name: Download ecj
+        run: |
+          curl -sSfL -o /tmp/ecj.jar https://repo1.maven.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar
+
+      - name: Preview fix in temporary checkout
+        run: |
+          cat > /tmp/ui.patch <<'PATCH'
+          diff --git a/Desk.java b/Desk.java
+          index 4e857d5..87e32d0 100644
+          --- a/Desk.java
+          +++ b/Desk.java
+          @@ -232,5 +232,5 @@ final class Desk {
+                   JSONArray data=j.data("tasks");
+                   JSONObject old=index==-1?Journal.entry("",25,data.length()%4,false):data.optJSONObject(index);
+          -        LinearLayout content=col();content.setPadding(d(24),d(8),d(24),0);
+          +        LinearLayout content=col();content.setPadding(d(24),d(12),d(24),d(8));
+                   EditText name=new EditText(a);name.setHint("待办名称");name.setSingleLine(true);name.setText(old.optString("name"));
+                   name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(48)});content.addView(name,-1,d(58));
+          @@ -239,5 +239,5 @@ final class Desk {
+                   minutes.setText(""+old.optInt("min"));minutes.setSelectAllOnFocus(true);r.addView(minutes);a.flex(minutes,d(56));
+                   text(r,"分钟",16,ink).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+          -        LinearLayout shortcuts=a.row(content);
+          +        LinearLayout shortcuts=a.row(content);shortcuts.setPadding(0,d(6),0,d(6));
+                   TextView[] choices=new TextView[4];int[] lengths={15,25,45,60};
+                   for(int k=0;k<4;k++){
+          @@ -258,5 +258,5 @@ final class Desk {
+                   Runnable update=()->{for(int k=0;k<4;k++){
+                       boolean active=minutes.getText().toString().equals(""+lengths[k]);TextView c=choices[k];c.setSelected(active);
+          -            c.setTextColor(active?Color.WHITE:blue);c.setBackground(a.bg(active?0xff175ca3:night?0xff25384b:0xffe5eef9));
+          +            c.setTextColor(active?(night?0xffd9eeff:0xff104584):blue);c.setBackground(a.bg(active?(night?0xff34577a:0xffcde5ff):night?0xff223142:0xffe8eef4));
+                   }};
+                   minutes.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int i,int n,int j){}public void onTextChanged(CharSequence s,int i,int n,int j){}public void afterTextChanged(Editable e){update.run();}});update.run();
+          diff --git a/Frost.java b/Frost.java
+          index 850b99f..cf2dcfa 100644
+          --- a/Frost.java
+          +++ b/Frost.java
+          @@ -20,5 +20,5 @@ final class Frost extends AlertDialog.Builder {
+            static void surface(Window w,boolean blur){
+             View v=w.getDecorView();
+          -  w.setBackgroundDrawable(shape(v,30,night(v)?(blur?0xdf233449:0xff202e40):blur?0xdfffffff:0xfff9fcff,night(v)?(blur?0xe3121c29:0xff101923):blur?0xb9def0ff:0xffe4eef8));
+          +  w.setBackgroundDrawable(shape(v,30,night(v)?(blur?0xdf233449:0xff202e40):blur?0xf5ffffff:0xfff9fcff,night(v)?(blur?0xe3121c29:0xff101923):blur?0xedf1f6fb:0xffe4eef8));
+             w.setDimAmount(blur?.19f:.29f);
+             if(Build.VERSION.SDK_INT>=31)w.setBackgroundBlurRadius(blur?dp(v,32):0);
+          @@ -45,5 +45,5 @@ final class Frost extends AlertDialog.Builder {
+            static void check(CheckBox b){b.setButtonTintList(null);b.setButtonDrawable(mark(b,false));b.setMinHeight(dp(b,48));}
+            static void field(EditText e){
+          -  StateListDrawable s=new StateListDrawable();GradientDrawable g=shape(e,16,night(e)?0xff263e56:0xfaffffff,night(e)?0xff213246:0xdfffffff);g.setStroke(dp(e,2),BLUE);
+          +  StateListDrawable s=new StateListDrawable();GradientDrawable g=shape(e,16,night(e)?0xff263e56:0xfaffffff,night(e)?0xff213246:0xf5ffffff);g.setStroke(dp(e,2),BLUE);
+             s.addState(new int[]{android.R.attr.state_focused},g);s.addState(new int[]{},shape(e,16,night(e)?0xff101b29:0xcfffffff,night(e)?0xff172536:0x95ffffff));
+             e.setBackgroundTintList(null);e.setBackground(s);e.setPadding(dp(e,14),0,dp(e,14),0);e.setMinHeight(dp(e,48));e.setTextColor(night(e)?0xffeff6ff:INK);e.setHintTextColor(night(e)?0xffb1c7d9:0xff50677c);
+          @@ -73,13 +73,12 @@ final class Frost extends AlertDialog.Builder {
+              int color=danger?0xffb52740:BLUE;
+              b.setBackgroundTintList(null);b.setStateListAnimator(null);b.setElevation(0);b.setAllCaps(false);
+          -   b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x3379baff),shape(b,28,primary?color:night(b)?0x1bffffff:0x94ffffff,primary?(danger?0xffa02036:0xff1375bb):night(b)?0x11ffffff:0x66ffffff),null));
+          +   b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x3379baff),primary?shape(b,24,primary?color:night(b)?0x1bffffff:0x00ffffff,primary?(danger?0xffa02036:0xff1375bb):night(b)?0x11ffffff:0x00ffffff):new android.graphics.drawable.ColorDrawable(0),null));
+              b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{0x88ffffff,primary?-1:night(b)?(danger?0xffff98a7:0xffa3d6ff):color}));
+              b.setPadding(dp(b,14),0,dp(b,14),0);b.setMinHeight(dp(b,48));
+              if(b.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)((ViewGroup.MarginLayoutParams)b.getLayoutParams()).setMarginStart(dp(b,5));
+             }
+          -  ViewGroup panel=dialog.findViewById(android.R.id.content);
+          -  if(panel instanceof FrameLayout){
+          -   FrameLayout glass=Appearance.material(panel.getContext(),dp(panel,30));
+          -   if(glass!=null){glass.setClickable(false);glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);panel.addView(glass,0,new FrameLayout.LayoutParams(-1,-1));}
+          +  Button save=dialog.getButton(-1);
+          +  if(save!=null && save.getParent() instanceof ViewGroup){
+          +   ViewGroup actions=(ViewGroup)save.getParent();actions.setPadding(dp(v,16),dp(v,8),dp(v,16),dp(v,16));
+             }
+             Motion.enter(v,0,dp(v,12),0);return dialog;
+          PATCH
+          if git apply --check /tmp/ui.patch 2>/dev/null; then git apply /tmp/ui.patch; else git apply --reverse --check /tmp/ui.patch; fi
+          cat >/tmp/preview.sh <<'SCRIPT'
+          set -eu
+          trap 'adb logcat -d -b crash >shots/crash.txt' EXIT
+          adb install out/preview.apk
+          adb shell wm size 1920x1228
+          adb shell wm density 256
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+          for mode in no yes; do
+           adb shell cmd uimode night $mode
+           adb shell am start -S -W -n local.focuspad/.Main
+           sleep 3
+           adb exec-out screencap -p >shots/home-$mode.png
+           adb shell uiautomator dump /sdcard/ui.xml
+           adb pull /sdcard/ui.xml shots/tree-$mode.xml
+           xy=$(python3 - "$mode" <<'PY'
+          import re,sys,xml.etree.ElementTree as E
+          n=next(x for x in E.parse('shots/tree-'+sys.argv[1]+'.xml').iter('node') if x.get('content-desc')=='添加待办' or x.get('text')=='＋')
+          a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')));print((a+c)//2,(b+d)//2)
+          PY
+           )
+           adb shell input tap $xy
+           sleep 2
+           adb exec-out screencap -p >shots/editor-$mode.png
+           adb shell uiautomator dump /sdcard/dialog.xml
+           adb shell cat /sdcard/dialog.xml | grep -q '保存'
+          done
+          SCRIPT
+          mkdir -p shots
+          cp Desk.java Frost.java shots/
+          keytool -genkeypair -keystore /tmp/test.p12 -storepass testonly -alias test -keyalg RSA -dname CN=Preview -validity 2
+          BT=$ANDROID_HOME/build-tools/34.0.0
+          AJ=$ANDROID_HOME/platforms/android-33/android.jar
+          rm -rf out && mkdir -p out/classes
+          python3 prepare.py
+          $BT/aapt2 compile --dir out/res -o out/res.zip
+          $BT/aapt2 link -o out/app.apk -I "$AJ" --manifest AndroidManifest.xml out/res.zip
+          java -jar /tmp/ecj.jar -8 -proc:none -warn:none -classpath "$AJ:$(echo deps/*.jar | tr ' ' ':'):$(echo out/aar/*/classes.jar | tr ' ' ':')" -d out/classes ./*.java
+          $BT/d8 --min-api 28 --lib "$AJ" --output out deps/*.jar $(echo out/aar/*/classes.jar) $(find out/classes -name '*.class')
+          cd out
+          zip -q -j app.apk classes.dex
+          python3 ../align.py
+          $BT/apksigner sign --ks /tmp/test.p12 --ks-pass pass:testonly --out preview.apk app.apk
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          script: bash /tmp/preview.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UI-preview
+          path: shots/
