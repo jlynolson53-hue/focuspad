@@ -68,3 +68,9 @@ Actions 使用 Android SDK platform 33、build-tools 34.0.0 和 ecj 3.38.0。
 
 ## 界面预览
 preview/Render.java 使用 Robolectric 4.18.1、JUnit 4.13.2、Android 17 SDK 37 和 Native Graphics。放到测试源码目录，启用 Android resources 后运行。使用测试用的空应用列表和模拟服务状态，分别渲染单次、跨午夜、倒计时、竖屏和窄屏布局。截图上下为预留的系统栏空间。测试不启动真实 VPN 和无障碍服务。
+
+## 许可证
+
+留白专注的原创代码和文档采用 [MIT 许可证](LICENSE)。分发代码或其主要部分时，请保留版权声明和许可文本。
+
+第三方组件沿用各自的授权条款，包括 [Shizuku](deps/LICENSE.txt)、[思源宋体](res/raw/song_license.txt)、AndroidX 和[荣耀通透控件 SDK](docs/honor-translucent-sdk.md)。项目的 MIT 许可证不授予这些组件的额外分发权。
